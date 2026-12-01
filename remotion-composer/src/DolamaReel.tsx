@@ -160,7 +160,7 @@ export const DolamaReel: React.FC<DolamaProps> = ({ words }) => {
       <Audio src={staticFile("dolama/voice_norm.wav")} />
       <Audio src={staticFile("dolama/music.mp3")} volume={musicVol} />
       <Sequence from={Math.round(0.1 * fps)}><Audio src={staticFile("dolama/impact_hit.wav")} volume={0.9} /></Sequence>
-      {SNAPS.slice(1).map((s) => <Sequence key={s} from={Math.round((s - 0.05) * fps)}><Audio src={staticFile("dolama/whoosh.wav")} volume={0.25} /></Sequence>)}
+      {SNAPS.slice(1).map((s) => <Sequence key={s} from={Math.round((s - 0.05) * fps)}><Audio src={staticFile("dolama/whoosh.wav")} volume={0.15} /></Sequence>)}
       {[6, 43, 79, 82, 89, 139].map((i) => words[i] ? <Sequence key={i} from={Math.round(words[i].s * fps)}><Audio src={staticFile("dolama/pop.wav")} volume={0.5} /></Sequence> : null)}
     </AbsoluteFill>
   );
