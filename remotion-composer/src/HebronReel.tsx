@@ -159,7 +159,7 @@ const BigWords: React.FC<{ b: Big; front?: boolean }> = ({ b, front }) => {
 };
 
 // ---- captions (2 lines max, key words larger + gold) ------------------------
-const KEYWORDS = ["مصدر", "دخل", "الذكاء", "الاصطناعي", "الأسواق", "المالية", "الخليل", "ريادة", "الأعمال", "متأخر", "السبت"];
+const KEYWORDS = ["مصدر", "دخل", "الذكاء", "الاصطناعي", "الأسواق", "المالية", "الخليل", "ريادة", "الأعمال", "متأخر", "السبت", "الدخل"];
 
 type Cap = { a: number; b: number; text: string };
 const CAPS: Cap[] = [
@@ -373,7 +373,7 @@ export const HebronReel: React.FC = () => {
       {/* subtle film grade on top */}
       <AbsoluteFill
         style={{
-          background: "linear-gradient(180deg, rgba(5,7,13,0.0) 60%, rgba(5,7,13,0.45) 100%)",
+          background: "linear-gradient(180deg, rgba(5,7,13,0.0) 60%, rgba(5,7,13,0.3) 100%)",
           pointerEvents: "none",
         }}
       />
