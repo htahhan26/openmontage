@@ -56,6 +56,24 @@ const cameraScale = (frame: number) => {
   return 1;
 };
 
+// ---- segments that keep the original background (no cutout) -----------------
+const FULL: [number, number][] = [
+  [4.9, 17.0],
+  [31.88, 34.8],
+  [37.3, 38.55],
+];
+const inFull = (t: number) => FULL.some(([a, b]) => t >= a && t < b);
+const CUT: [number, number][] = (() => {
+  const out: [number, number][] = [];
+  let p = 0;
+  for (const [a, b] of FULL) {
+    if (a > p) out.push([p, a]);
+    p = b;
+  }
+  out.push([p, HEBRON_DURATION / HEBRON_FPS]);
+  return out;
+})();
+
 // ---- big words behind the speaker -------------------------------------------
 type Big = {
   at: number;
@@ -84,19 +102,19 @@ const BIG: Big[] = [
   { at: 34.8, until: 37.2, lines: ["الخليل"], gold: [0], size: 420 },
 ];
 
-const BigWords: React.FC<{ b: Big }> = ({ b }) => {
+const BigWords: React.FC<{ b: Big; front?: boolean }> = ({ b, front }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const a = spring({ frame, fps, config: { damping: 16, stiffness: 120, mass: 0.7 } });
   const drift = interpolate(frame, [0, 120], [0, -26], { extrapolateRight: "extend" });
   const longest = Math.max(...b.lines.map((l) => l.length));
-  const size = Math.min(b.size ?? 280, Math.floor(900 / (longest * 0.56)));
+  const size = Math.min(front ? 165 : b.size ?? 280, Math.floor(900 / (longest * 0.56)));
   return (
     <AbsoluteFill
       style={{
         alignItems: "center",
         justifyContent: "flex-start",
-        paddingTop: b.y ?? 150,
+        paddingTop: front ? 170 : b.y ?? 150,
         direction: "rtl",
         opacity: interpolate(a, [0, 1], [0, 1]),
         transform: `translateY(${interpolate(a, [0, 1], [60, 0]) + drift}px) scale(${interpolate(a, [0, 1], [1.12, 1])})`,
@@ -129,6 +147,7 @@ const BigWords: React.FC<{ b: Big }> = ({ b }) => {
             textShadow: b.gold?.includes(i)
               ? `0 0 60px rgba(232,185,74,0.35)`
               : "0 8px 60px rgba(0,0,0,0.5)",
+            filter: front ? "drop-shadow(0 6px 18px rgba(0,0,0,0.7))" : undefined,
             whiteSpace: "nowrap",
           }}
         >
@@ -306,7 +325,7 @@ export const HebronReel: React.FC = () => {
 
       {/* behind the speaker */}
       <AbsoluteFill style={{ transform: `scale(${1 + (scale - 1) * 0.4})` }}>
-        {BIG.map((b, i) => (
+        {BIG.filter((b) => !inFull(b.at)).map((b, i) => (
           <Sequence key={i} from={s(b.at)} durationInFrames={Math.max(1, s(b.until) - s(b.at))}>
             <BigWords b={b} />
           </Sequence>
@@ -318,8 +337,31 @@ export const HebronReel: React.FC = () => {
 
       {/* the speaker, cut out */}
       <AbsoluteFill style={{ transform: `scale(${scale})`, transformOrigin: "50% 62%" }}>
-        <OffthreadVideo src={staticFile("hebron/person.webm")} transparent muted />
+        {CUT.map(([a, b], i) => (
+          <Sequence key={"c" + i} from={s(a)} durationInFrames={s(b) - s(a)}>
+            <AbsoluteFill
+              style={{
+                filter:
+                  "drop-shadow(0 0 3px rgba(140,180,255,0.55)) drop-shadow(0 0 38px rgba(50,100,220,0.35))",
+              }}
+            >
+              <OffthreadVideo src={staticFile("hebron/person.webm")} transparent muted trimBefore={s(a)} />
+            </AbsoluteFill>
+          </Sequence>
+        ))}
+        {FULL.map(([a, b], i) => (
+          <Sequence key={"f" + i} from={s(a)} durationInFrames={s(b) - s(a)}>
+            <OffthreadVideo src={staticFile("hebron/full.mp4")} muted trimBefore={s(a)} />
+          </Sequence>
+        ))}
       </AbsoluteFill>
+
+      {/* keywords in front during full-frame segments */}
+      {BIG.filter((b) => inFull(b.at)).map((b, i) => (
+        <Sequence key={"fb" + i} from={s(b.at)} durationInFrames={Math.max(1, s(b.until) - s(b.at))}>
+          <BigWords b={b} front />
+        </Sequence>
+      ))}
 
       {/* captions */}
       {CAPS.map((c, i) => (
