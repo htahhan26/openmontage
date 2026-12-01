@@ -6,6 +6,7 @@ import {
 } from "./CinematicRenderer";
 import { signalFromTomorrowWithMusicFixture } from "./cinematic/fixtures";
 import { TalkingHead, TalkingHeadProps } from "./TalkingHead";
+import { HebronReel, HEBRON_DURATION } from "./HebronReel";
 import {
   TitledVideo,
   calculateTitledVideoMetadata,
@@ -175,6 +176,14 @@ export const Root: React.FC = () => {
         height={1080}
         defaultProps={signalFromTomorrowWithMusicFixture}
         calculateMetadata={calculateCinematicMetadata}
+      />
+      <Composition
+        id="HebronReel"
+        component={HebronReel}
+        durationInFrames={HEBRON_DURATION}
+        fps={30}
+        width={1080}
+        height={1920}
       />
       <Composition
         id="TalkingHead"
