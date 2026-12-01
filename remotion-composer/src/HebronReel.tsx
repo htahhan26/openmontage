@@ -342,10 +342,7 @@ export const HebronReel: React.FC = () => {
         {CUT.map(([a, b], i) => (
           <Sequence key={"c" + i} from={s(a)} durationInFrames={s(b) - s(a)}>
             <AbsoluteFill
-              style={{
-                filter:
-                  "drop-shadow(0 0 3px rgba(140,180,255,0.55)) drop-shadow(0 0 38px rgba(50,100,220,0.35))",
-              }}
+              style={{}}
             >
               <OffthreadVideo src={staticFile("hebron/person.webm")} transparent muted trimBefore={s(a)} />
             </AbsoluteFill>
