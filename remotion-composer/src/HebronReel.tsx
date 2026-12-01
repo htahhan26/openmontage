@@ -89,13 +89,14 @@ const BigWords: React.FC<{ b: Big }> = ({ b }) => {
   const { fps } = useVideoConfig();
   const a = spring({ frame, fps, config: { damping: 16, stiffness: 120, mass: 0.7 } });
   const drift = interpolate(frame, [0, 120], [0, -26], { extrapolateRight: "extend" });
-  const size = b.size ?? 280;
+  const longest = Math.max(...b.lines.map((l) => l.length));
+  const size = Math.min(b.size ?? 280, Math.floor(900 / (longest * 0.56)));
   return (
     <AbsoluteFill
       style={{
         alignItems: "center",
         justifyContent: "flex-start",
-        paddingTop: b.y ?? 330,
+        paddingTop: b.y ?? 150,
         direction: "rtl",
         opacity: interpolate(a, [0, 1], [0, 1]),
         transform: `translateY(${interpolate(a, [0, 1], [60, 0]) + drift}px) scale(${interpolate(a, [0, 1], [1.12, 1])})`,
@@ -209,7 +210,7 @@ const Caption: React.FC<{ c: Cap }> = ({ c }) => {
                 fontWeight: key ? 900 : 600,
                 fontSize: key ? 92 : 68,
                 color: key ? GOLD : "#FFFFFF",
-                opacity: active ? 1 : 0.35,
+                opacity: active ? 1 : 0.6,
                 textShadow: "0 4px 24px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.9)",
                 lineHeight: 1.15,
               }}
