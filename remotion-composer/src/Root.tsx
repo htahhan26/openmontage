@@ -15,6 +15,7 @@ import { HeroTitle } from "./components/HeroTitle";
 import { ProductReveal, ProductRevealProps } from "./components/ProductReveal";
 import { CaptionOverlay, WordCaption } from "./components/CaptionOverlay";
 import { CollageBurst, CollageBurstProps } from "./CollageBurst";
+import { DolamaReel } from "./DolamaReel";
 import { LyricOverlay, LyricOverlayProps, calculateLyricOverlayMetadata } from "./LyricOverlay";
 
 // ---------------------------------------------------------------------------
@@ -176,6 +177,7 @@ export const Root: React.FC = () => {
         defaultProps={signalFromTomorrowWithMusicFixture}
         calculateMetadata={calculateCinematicMetadata}
       />
+      <Composition id="DolamaReel" component={DolamaReel} durationInFrames={Math.round(64.1*30)} fps={30} width={1080} height={1920} defaultProps={{ words: [] }} />
       <Composition
         id="TalkingHead"
         component={TalkingHead}
