@@ -248,26 +248,28 @@ const DateCard: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const a = spring({ frame, fps, config: { damping: 14, stiffness: 110, mass: 0.8 } });
-  const line = interpolate(frame, [0, 24], [0, 560], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+  const line = interpolate(frame, [0, 24], [0, 520], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
   return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-start", paddingTop: 300, direction: "rtl" }}>
-      <div style={{ opacity: a, transform: `scale(${interpolate(a, [0, 1], [1.2, 1])})`, textAlign: "center" }}>
-        <div style={{ fontFamily: FONT, fontWeight: 600, fontSize: 90, color: "#fff", letterSpacing: 4 }}>السبت</div>
+    <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-start", paddingTop: 110, direction: "rtl" }}>
+      <div style={{ opacity: a, transform: `scale(${interpolate(a, [0, 1], [1.15, 1])})`, textAlign: "center" }}>
+        <div style={{ fontFamily: FONT, fontWeight: 900, fontSize: 86, color: "#fff", lineHeight: 1.1 }}>
+          السبت · الخليل
+        </div>
+        <div style={{ height: 3, width: line, background: GOLD, margin: "14px auto 6px" }} />
         <div
           style={{
             fontFamily: FONT,
             fontWeight: 900,
-            fontSize: 250,
+            fontSize: 165,
             color: GOLD,
-            lineHeight: 1,
+            lineHeight: 1.05,
             direction: "ltr",
-            textShadow: "0 0 70px rgba(232,185,74,0.4)",
+            whiteSpace: "nowrap",
+            textShadow: "0 0 60px rgba(232,185,74,0.4), 0 6px 24px rgba(0,0,0,0.6)",
           }}
         >
-          5·12·2026
+          5.12.2026
         </div>
-        <div style={{ height: 3, width: line, background: GOLD, margin: "26px auto" }} />
-        <div style={{ fontFamily: FONT, fontWeight: 900, fontSize: 150, color: "#fff" }}>الخليل</div>
       </div>
     </AbsoluteFill>
   );
