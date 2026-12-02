@@ -23,21 +23,24 @@ done
 # Ensure yt-dlp + ffmpeg
 if ! command -v yt-dlp >/dev/null 2>&1; then
   echo ">> installing yt-dlp" >&2
-  python3 -m pip install -q -U yt-dlp >&2 || pip install -q -U yt-dlp >&2 || { echo "ERROR: could not install yt-dlp" >&2; exit 3; }
+  python3 -m pip install -q -U yt-dlp yt-dlp-ejs >&2 || pip install -q -U yt-dlp yt-dlp-ejs >&2 || { echo "ERROR: could not install yt-dlp" >&2; exit 3; }
 fi
+# YouTube needs a JS runtime + challenge solver (yt-dlp-ejs). Use node if deno isn't there.
+python3 -c "import yt_dlp_ejs" 2>/dev/null || python3 -m pip install -q yt-dlp-ejs >&2 || true
+JS=(); ! command -v deno >/dev/null 2>&1 && command -v node >/dev/null 2>&1 && JS=(--js-runtimes node)
 command -v ffmpeg >/dev/null 2>&1 || echo "WARN: ffmpeg missing — video+audio streams may not merge" >&2
 
 mkdir -p "$OUT"
 # <platform>/<title> [<id>].<ext> — id keeps names unique, title is trimmed for safe paths
 TEMPLATE="$OUT/%(extractor_key)s/%(title).80B [%(id)s].%(ext)s"
 COMMON=(--no-playlist --restrict-filenames --no-overwrites --retries 5 --fragment-retries 5
-        --print after_move:filepath -o "$TEMPLATE" "${COOKIE_ARGS[@]}")
+        --print after_move:filepath -o "$TEMPLATE" "${COOKIE_ARGS[@]}" "${JS[@]}")
 
 case "$MODE" in
-  info)  ARGS=(--dump-json --skip-download --no-playlist "${COOKIE_ARGS[@]}") ;;
+  info)  ARGS=(--dump-json --skip-download --no-playlist "${COOKIE_ARGS[@]}" "${JS[@]}") ;;
   audio) ARGS=("${COMMON[@]}" -x --audio-format mp3 --audio-quality 0 --embed-thumbnail --embed-metadata) ;;
   subs)  ARGS=(--no-playlist --skip-download --write-subs --write-auto-subs --sub-langs "ar.*,en.*" \
-               --convert-subs srt -o "$TEMPLATE" "${COOKIE_ARGS[@]}") ;;
+               --convert-subs srt -o "$TEMPLATE" "${COOKIE_ARGS[@]}" "${JS[@]}") ;;
   video)
     H=${MAX:+[height<=$MAX]}
     # Prefer H.264 + AAC in MP4 so the file drops straight into any editor / Remotion / Instagram
@@ -54,12 +57,14 @@ for URL in "${URLS[@]}"; do
     rc=1
     if grep -qiE "Unable to connect to proxy|Tunnel connection failed|Connection refused|Name or service not known|Network is unreachable" "$LOG"; then
       echo "HINT: network blocked — this environment cannot reach the site" >&2
+    elif grep -qiE "HTTP Error 403" "$LOG" && [[ "$URL" == *youtu* ]]; then
+      echo "HINT: YouTube blocks cloud/datacenter IPs — run on the user's own machine, or use --browser chrome / --cookies" >&2
     elif grep -qiE "log ?in|sign in|cookies|private|not a bot|age.restricted|age.gated|confirm your age" "$LOG"; then
       echo "HINT: needs auth — rerun with --browser chrome (local machine) or --cookies cookies.txt" >&2
     elif grep -qiE "Unsupported URL|Unable to extract|HTTP Error 403|nsig|signature" "$LOG"; then
       # Extractor broke? sites change often — update once and retry
       echo ">> updating yt-dlp and retrying" >&2
-      python3 -m pip install -q -U yt-dlp >&2 && yt-dlp "${ARGS[@]}" "$URL" && rc=0
+      python3 -m pip install -q -U yt-dlp yt-dlp-ejs >&2 && yt-dlp "${ARGS[@]}" "$URL" && rc=0
     fi
   fi
   rm -f "$LOG"

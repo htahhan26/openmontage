@@ -46,6 +46,8 @@ One job: user pastes a link → the video lands on disk, ready to use. No questi
 |---|---|
 | `HINT: needs auth` (Instagram stories/private, age-gated YouTube, "confirm you're not a bot") | Local machine: `--browser chrome` (or `safari`, `firefox`, `edge`). Elsewhere: ask the user for a Netscape `cookies.txt` and use `--cookies FILE`. Never ask them to paste passwords. |
 | `HINT: network blocked` / proxy 403 | The environment can't reach that site (common in Claude Code cloud sessions). Say so plainly; suggest running locally or allowing network access. Don't retry in a loop. |
+| YouTube `HTTP Error 403` (`HINT: YouTube blocks cloud…`) | YouTube blocks datacenter IPs (Claude Code cloud sessions). Works on the user's own machine; or pass cookies. The script already handles YouTube's JS challenge (installs `yt-dlp-ejs`, uses node). |
+| Vimeo "only works when logged-in" from a server | Same datacenter restriction — cookies or local machine. |
 | `Unsupported URL` after the auto-update | Site not supported by yt-dlp; say so. |
 | Instagram returns only an image | The post is a photo/carousel without video. |
 
