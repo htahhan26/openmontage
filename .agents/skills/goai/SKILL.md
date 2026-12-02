@@ -1,0 +1,51 @@
+---
+name: goai
+description: |
+  Log into the user's own GO AI account (goai.global — Go Library, Go Intel, Go Lab, Go OS, membership)
+  and read, explore, screenshot or save anything inside it. Use whenever the user mentions GO AI / goai.global /
+  "حسابي على GO AI" / "فوت على حسابي" / "شو في بالمكتبة" / Go Library / Go Intel / Go Lab / Go OS,
+  or asks for content that lives behind their GO AI login.
+---
+
+# goai — access the user's GO AI account
+
+Script (run from the repo root): `node .agents/skills/goai/scripts/goai.cjs <command>`
+
+| Command | Does |
+|---|---|
+| `status` | `LOGGED_IN` / `SESSION_EXPIRED` / `NOT_LOGGED_IN` |
+| `login` | Logs in with `GOAI_USERNAME` + `GOAI_PASSWORD`, saves the session to `.goai/session.json` |
+| `read <path>` | Title, full page text and every internal link (e.g. `read /my-account/`) |
+| `map [path] --depth N` | Crawls the logged-in area and lists every page (start here to learn the account) |
+| `shot <path>` | Full-page screenshot → `projects/_goai/<page>.png` (send it to the user) |
+| `html <path>` | Saves the rendered HTML → `projects/_goai/` |
+| `logout` | Deletes the saved session |
+
+## Workflow
+
+1. Run `status`. If `LOGGED_IN` → go to step 4.
+2. Try `login`. If it prints `NO_CREDENTIALS`, ask the user for credentials (step 3). Other results:
+   - `LOGIN_FAILED: <site message>` → show the site's message in Arabic, ask the user to check the username/email and password. Don't retry with the same credentials (avoid locking the account).
+   - `LOGIN_FAILED (no error shown…)` → likely verification/2FA: `shot /my-account/`, show the user, follow their lead.
+3. **Getting credentials** — ask the user (in Palestinian Arabic) for their GO AI username or email and password,
+   offering two ways, recommended first:
+   - **Safest:** they add these two lines to the `.env` file at the repo root themselves (gitignored):
+     ```
+     GOAI_USERNAME=...
+     GOAI_PASSWORD=...
+     ```
+   - **Quick:** they type them in chat. Tell them once, briefly, that the password then stays in the conversation history
+     and they can change it later on the site. Then write them into `.env` with a script that prints nothing back —
+     never echo, repeat, log or summarize the password anywhere, and never put it in a command's visible output or a commit.
+   After credentials are in `.env`, run `login`.
+4. Do what the user asked: `map` to discover sections, `read` for content, `shot` when they want to *see* a page.
+   Summarize in Arabic; quote the platform's content accurately (it's trading/financial education — don't add claims the page doesn't make).
+5. If any command prints `SESSION_EXPIRED`, run `login` again (credentials are in `.env`) and repeat the command.
+
+## Hard rules
+
+- **Read-only by default.** Never buy, subscribe, cancel, change plan, edit profile/password/email, submit identity verification (Sumsub/KYC), enter payment details, or delete anything unless the user explicitly asks for that exact action in this conversation — and confirm right before clicking. For such actions write a small one-off Playwright step that reuses `.goai/session.json`.
+- Credentials live only in `.env` and the session only in `.goai/` — both gitignored. Never commit them, never send them to any other site or service, never print them.
+- Only goai.global. Don't use the credentials anywhere else.
+- Cloud sessions are wiped when they end: `.env` and the session go with them, so the user will be asked again next time. On the user's own machine they persist.
+- Be gentle: no rapid-fire crawling (map caps at 150 pages); don't bulk-download paid content for redistribution.

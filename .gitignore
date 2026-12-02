@@ -116,3 +116,6 @@ pytest-of-*/
 
 # GFPGAN/facexlib download face-detection weights to ./gfpgan/weights at runtime
 gfpgan/
+
+# goai skill — saved login session (secret)
+.goai/
