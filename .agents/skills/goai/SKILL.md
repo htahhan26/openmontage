@@ -21,6 +21,30 @@ Script (run from the repo root): `node .agents/skills/goai/scripts/goai.cjs <com
 | `html <path>` | Saves the rendered HTML → `projects/_goai/` |
 | `logout` | Deletes the saved session |
 
+All of `read` / `shot` / `html` accept `--click "Label"` (repeatable) to navigate single-page apps by visible text.
+A label that isn't on screen is skipped with a `WARN` (the app may already be there), so check the output's URL/text.
+
+## Platform map (two sites, one login)
+
+- **goai.global** — account side (WordPress): `/subs` dashboard, `/my-account/edit-profile/`, `/my-account/woo-wallet/`,
+  `/my-account/view-subscription/<id>/`, `/subs/upgrade`, `/nomads`.
+- **goaios.global (GO OS)** — the actual platform. Address it as `os:/path`. Login is GO ID single sign-on, handled
+  automatically by `login` and every command. It's a single-page app — `/dashboard` is the entry; navigate by clicking:
+  - Space selector: `Enter Learning` / `Enter Investment` / `Enter Trading`. The app remembers the last space;
+    to switch, click `Back to dashboard selector` first, then `Enter <Space>`.
+  - **Learning** bottom bar: `Home`, `Library`, `Lab`, `Quizzes`, `Sessions` (courses, lessons, quizzes, progress/XP).
+  - **Investment**: portfolio tracker, screener, money management (4 sections).
+  - **Trading**: live signals, chat, AI trading agents (7 sections).
+  - The `## Buttons` list printed by `read` shows what can be clicked next.
+- **GO Intel** is a Telegram bot (`t.me/GOAIINTELL_BOT`) — outside this skill's reach; tell the user to open it in Telegram.
+
+Examples:
+```bash
+node .agents/skills/goai/scripts/goai.cjs read os:/dashboard --click "Back to dashboard selector" --click "Enter Trading"
+node .agents/skills/goai/scripts/goai.cjs read os:/dashboard --click "Enter Learning" --click Library
+node .agents/skills/goai/scripts/goai.cjs shot os:/dashboard --click Quizzes
+```
+
 ## Workflow
 
 1. Run `status`. If `LOGGED_IN` → go to step 4.

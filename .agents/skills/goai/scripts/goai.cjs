@@ -3,7 +3,8 @@
 // Commands:
 //   status                 is a saved session valid?
 //   login                  log in with GOAI_USERNAME / GOAI_PASSWORD (env or .env), save session
-//   read <path|url>        print page title, main text and internal links
+//   read <path|url> [--click "Text"]...   print page title, main text and links
+//                          (GO OS app pages: use os:/path, e.g. read os:/dashboard --click "Enter Learning" --click Library)
 //   map [path] [--depth N] crawl internal links (default from /my-account, depth 2)
 //   shot <path|url>        full-page screenshot -> projects/_goai/
 //   html <path|url>        save rendered HTML -> projects/_goai/
@@ -12,6 +13,7 @@ const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 
 const BASE = 'https://goai.global';
+const OS = 'https://goaios.global'; // the actual platform (Library, Lab, OS, Intel) — GO ID single sign-on
 const ROOT = process.cwd();
 const STATE_DIR = path.join(ROOT, '.goai');
 const STATE = path.join(STATE_DIR, 'session.json');
@@ -26,7 +28,8 @@ function loadEnv() {
     if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
   }
 }
-const abs = (p) => (/^https?:/.test(p) ? p : BASE + (p.startsWith('/') ? p : '/' + p));
+const abs = (p) => /^https?:/.test(p) ? p : p.startsWith('os:') ? OS + (p.slice(3) || '/')
+  : BASE + (p.startsWith('/') ? p : '/' + p);
 const slug = (u) => new URL(u).pathname.replace(/^\/|\/$/g, '').replace(/[^\w-]+/g, '_') || 'home';
 const die = (msg, code = 1) => { console.error(msg); process.exit(code); };
 
@@ -49,9 +52,34 @@ async function goto(page, url) {
   await page.goto(abs(url), { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
 }
+// GO OS: if the "Login with GO ID" screen shows, click it (SSO rides on the goai.global session).
+async function osSSO(page) {
+  const btn = page.getByText('Login with GO ID');
+  if (!(await btn.isVisible().catch(() => false))) return;
+  await btn.click();
+  await page.waitForURL((u) => !/goaios\.global\/?$/.test(u.toString()), { timeout: 30000 }).catch(() => {});
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+}
 async function guard(page) {
+  if (page.url().startsWith(OS)) {
+    await osSSO(page);
+    if (await page.getByText('Login with GO ID').isVisible().catch(() => false)) die('SESSION_EXPIRED: run `login` again', 11);
+    return;
+  }
   if (!(await isLoggedIn(page))) die('SESSION_EXPIRED: run `login` again', 11);
 }
+// Single-page app navigation: click visible text labels in order.
+async function clicks(page, labels) {
+  for (const t of labels) {
+    const el = page.getByText(t, { exact: true }).or(page.getByRole('button', { name: t })).or(page.getByRole('link', { name: t })).first();
+    // Apps remember state (e.g. last chosen space), so a step may already be done: warn and move on.
+    const ok = await el.click({ timeout: 8000 }).then(() => true, () => false);
+    if (!ok) { console.error(`WARN: "${t}" not found on ${page.url()} — skipped`); continue; }
+    await page.waitForTimeout(2500);
+    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+  }
+}
+const clickArgs = (a) => a.flatMap((x, i) => (x === '--click' && a[i + 1] ? [a[i + 1]] : []));
 
 async function login() {
   loadEnv();
@@ -69,6 +97,7 @@ async function login() {
     ]);
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
   }
+  if (await isLoggedIn(page)) { await goto(page, OS + '/'); await osSSO(page); console.log('GO_OS', page.url()); }
   if (!(await isLoggedIn(page))) {
     const errs = (await page.locator('.woocommerce-error, [role=alert], .woocommerce-notices-wrapper').allInnerTexts().catch(() => []))
       .map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -86,23 +115,26 @@ async function login() {
 async function extract(page) {
   return page.evaluate((base) => {
     const root = document.querySelector('main') || document.body;
-    const clone = root.cloneNode(true);
-    clone.querySelectorAll('script,style,noscript,svg,iframe').forEach((e) => e.remove());
-    const text = clone.innerText.replace(/\n{3,}/g, '\n\n').trim();
+    // innerText on the live node keeps the rendered line breaks (a detached clone loses them)
+    const text = root.innerText.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     const links = [...document.querySelectorAll('a[href]')]
       .map((a) => ({ t: a.innerText.replace(/\s+/g, ' ').trim(), h: a.href.split('#')[0] }))
-      .filter((l) => l.h.startsWith(base) && !/logout|wp-login|customer-logout|add-to-cart|\.(jpg|png|webp|svg)$/i.test(l.h));
+      .filter((l) => (l.h.startsWith(base) || l.h.startsWith('https://goaios.global')) && !/logout|wp-login|customer-logout|add-to-cart|\.(jpg|png|webp|svg)$/i.test(l.h));
     const seen = new Set();
-    return { title: document.title, text, links: links.filter((l) => !seen.has(l.h) && seen.add(l.h)) };
+    const buttons = [...new Set([...document.querySelectorAll('button,[role=button],[role=tab]')]
+      .map((b) => (b.innerText || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 40))];
+    return { title: document.title, text, buttons, links: links.filter((l) => !seen.has(l.h) && seen.add(l.h)) };
   }, BASE);
 }
 
-async function read(url) {
-  const { browser, page } = await open();
-  await goto(page, url); await guard(page);
+async function read(url, labels = []) {
+  const { browser, ctx, page } = await open();
+  await goto(page, url); await guard(page); await clicks(page, labels);
   const r = await extract(page);
   console.log(`# ${r.title}\nURL: ${page.url()}\n\n${r.text.slice(0, 60000)}\n\n## Links`);
-  r.links.forEach((l) => console.log(`- ${l.t || '(no text)'} -> ${l.h.replace(BASE, '')}`));
+  r.links.forEach((l) => console.log(`- ${l.t || '(no text)'} -> ${l.h.replace(BASE, '').replace(OS, 'os:')}`));
+  if (r.buttons.length) console.log('\n## Buttons (use with --click)\n' + r.buttons.map((b) => `- ${b}`).join('\n'));
+  await ctx.storageState({ path: STATE });
   await browser.close();
 }
 
@@ -124,11 +156,11 @@ async function map(start = '/my-account/', depth = 2) {
   await browser.close();
 }
 
-async function save(url, kind) {
+async function save(url, kind, labels = []) {
   const { browser, page } = await open();
-  await goto(page, url); await guard(page);
+  await goto(page, url); await guard(page); await clicks(page, labels);
   fs.mkdirSync(OUT, { recursive: true });
-  const f = path.join(OUT, `${slug(page.url())}.${kind === 'shot' ? 'png' : 'html'}`);
+  const f = path.join(OUT, `${[slug(page.url()), ...labels.map((l) => l.replace(/[^\w-]+/g, '_'))].join('-')}.${kind === 'shot' ? 'png' : 'html'}`);
   if (kind === 'shot') await page.screenshot({ path: f, fullPage: true });
   else fs.writeFileSync(f, await page.content());
   console.log(f);
@@ -143,12 +175,14 @@ async function save(url, kind) {
     case 'status': {
       if (!fs.existsSync(STATE)) return console.log('NOT_LOGGED_IN');
       const { browser, page } = await open(); await goto(page, '/my-account/');
-      console.log((await isLoggedIn(page)) ? 'LOGGED_IN' : 'SESSION_EXPIRED'); return browser.close();
+      const ok = await isLoggedIn(page);
+      if (ok) { await goto(page, OS + '/dashboard'); await osSSO(page); }
+      console.log(ok ? `LOGGED_IN (GO OS: ${page.url().startsWith(OS + '/dashboard') ? 'ok' : 'needs SSO'})` : 'SESSION_EXPIRED'); return browser.close();
     }
-    case 'read': return arg ? read(arg) : die('usage: read <path|url>', 2);
+    case 'read': return arg ? read(arg, clickArgs(rest)) : die('usage: read <path|url>', 2);
     case 'map': return map(arg && !arg.startsWith('--') ? arg : undefined, di >= 0 ? +rest[di + 1] : (arg === '--depth' ? +rest[0] : 2));
-    case 'shot': case 'html': return arg ? save(arg, cmd) : die(`usage: ${cmd} <path|url>`, 2);
+    case 'shot': case 'html': return arg ? save(arg, cmd, clickArgs(rest)) : die(`usage: ${cmd} <path|url>`, 2);
     case 'logout': fs.rmSync(STATE, { force: true }); return console.log('LOGGED_OUT');
-    default: die('commands: status | login | read <path> | map [path] [--depth N] | shot <path> | html <path> | logout', 2);
+    default: die('commands: status | login | read <path|os:/path> [--click T]... | map [path] [--depth N] | shot <path> [--click T]... | html <path> | logout', 2);
   }
 })().catch((e) => die('ERROR: ' + e.message));
