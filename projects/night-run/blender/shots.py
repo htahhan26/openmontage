@@ -339,15 +339,22 @@ def shot_OT():
       A  f1-87    mirror reveal: tight on the Mercedes' left door-mirror glass (where the real POV pushed in),
                   gentle pull back to a rear 3/4 chase; the Mercedes closes on the Kodiaq ahead in the right lane
       B  f88-175  front 3/4 hero tracking shot: side by side, then the Mercedes slowly draws ahead
-      C  f176-218 high rear 3/4: the Mercedes leads, the Kodiaq visibly drops back and out of frame
+      C  f176-218 elevated chase behind both: the Mercedes completes the pass, the Kodiaq stays close behind
       D  f219-247 slow push onto the same door-mirror glass -> back into the real cabin
-    Speeds: Kodiaq 50 km/h constant; Mercedes 54-61 km/h, max longitudinal accel ~0.8 m/s^2.
+    Speeds: Kodiaq 50 km/h constant; Mercedes 55-58 km/h, max longitudinal accel 0.8 m/s^2.
     """
     n = 247
     kv = kmh(50)
-    rel = lambda t: (2.2 + (1.0 - 2.2) * smooth((t - 2.0) / 2.4)) if t < 5.0 else 1.0 + 2.0 * smooth((t - 5.0) / 3.0)
+    # Mercedes speed over the Kodiaq (m/s). Measured result (nose to nose): -10.2 m at the start, side by side
+    # (within 1.5 m) 4.7-6.75 s, fully clear at 8.3 s, 3.1 m bumper gap at the end; max relative accel 0.8 m/s^2
+    def rel(t):
+        if t < 5.0:
+            return 2.1 + (1.3 - 2.1) * smooth((t - 2.4) / 1.9)
+        if t < 7.6:
+            return 1.3 + (2.0 - 1.3) * smooth((t - 5.9) / 1.3)
+        return 2.0 + (1.35 - 2.0) * smooth((t - 8.3) / 1.4)
     ky0 = -120.0
-    my0 = ky0 - 9.756       # centre-to-centre: -9.8 m at the first frame, noses level at t ~5.8 s
+    my0 = ky0 - 10.176      # noses 10.2 m apart at the first frame, level at t ~5.8 s
     MX, KX = -1.85, 1.95    # lane centres of the divided road (left / right), ~1.8 m between the bodies
     tyre_spray(MERC, merc_wheels, n, "M")
     tyre_spray(KOD, kod_wheels, n, "K")
@@ -355,10 +362,10 @@ def shot_OT():
         drizzle(MERC, n)
     ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, my0, lambda t: kv + rel(t), lambda t: MX, merc_sign)
     ks = animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, ky0, lambda t: kv, lambda t: KX, kod_sign, KAX)
-    cA, tA = make_cam("CAM_OT_A_MirrorReveal", 32, 8.0)   # deep focus: starts 23 cm from the glass
+    cA, tA = make_cam("CAM_OT_A_MirrorReveal", 32, None)  # no DOF: phone-like deep focus, so the mirror image stays sharp
     cB, tB = make_cam("CAM_OT_B_FrontHero", 40, 2.8)
-    cC, tC = make_cam("CAM_OT_C_HighRear", 30, 5.6)
-    cD, tD = make_cam("CAM_OT_D_MirrorReturn", 35, 11.0)  # deep focus on the curved glass
+    cC, tC = make_cam("CAM_OT_C_HighRear", 50, 5.6)
+    cD, tD = make_cam("CAM_OT_D_MirrorReturn", 35, None)  # no DOF (the reflection sits at the far objects' distance)
     foc = {}
     for c in (cA, cB, cC, cD):
         e = bpy.data.objects.new(c.name + "_FOCUS", None)
@@ -386,11 +393,12 @@ def shot_OT():
         key_cam(cB, tB, f, m + Vector((lerp(-2.15, -1.85, v), lerp(7.6, 6.6, v), lerp(0.82, 0.74, v))) + hh,
                 m + Vector((0.55, 0.3, 0.62)))
         foc[cB].location = m + Vector((-0.55, 1.6, 0.7))
-        # C: high rear 3/4 (3 m up, 13 m back), slow creep forward; the Kodiaq slides back and out on the right
+        # C: elevated chase from behind both cars (20 m back, 3.2 m up, 50 mm: natural, compressed perspective);
+        # the Mercedes completes the pass and leads, the Kodiaq stays close behind it in the right lane, in frame
         w = smooth((t - 7.29) / 1.8)
-        key_cam(cC, tC, f, m + Vector((-3.0, lerp(-13.0, -11.8, w), lerp(3.0, 2.8, w))) + hh,
-                m + Vector((lerp(1.6, 0.6, w), 3.0, 0.25)))
-        foc[cC].location = m + Vector((0.0, -0.5, 0.6))
+        key_cam(cC, tC, f, m + Vector((-0.4, lerp(-20.0, -18.6, w), lerp(3.2, 3.0, w))) + hh,
+                m + Vector((1.9, -3.0, 0.6)))
+        foc[cC].location = m + Vector((0.0, -1.0, 0.6))
         # D: 0.95 m -> 0.30 m behind the mirror glass, smooth, ~0.55 m/s
         d = smooth((t - 9.125) / 1.17)
         key_cam(cD, tD, f, mir + lerp(Vector((0.0, -0.95, 0.05)), close_pos, d), mir + close_look)
