@@ -356,8 +356,9 @@ def shot_OT():
     ky0 = -120.0
     my0 = ky0 - 10.176      # noses 10.2 m apart at the first frame, level at t ~5.8 s
     MX, KX = -1.85, 1.95    # lane centres of the divided road (left / right), ~1.8 m between the bodies
-    tyre_spray(MERC, merc_wheels, n, "M")
-    tyre_spray(KOD, kod_wheels, n, "K")
+    if "--spray" in argv:      # wet-road option only; the final film is dry (no spray, no rain)
+        tyre_spray(MERC, merc_wheels, n, "M")
+        tyre_spray(KOD, kod_wheels, n, "K")
     if "--rain3d" in argv:
         drizzle(MERC, n)
     ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, my0, lambda t: kv + rel(t), lambda t: MX, merc_sign)
@@ -412,8 +413,9 @@ def shot_OT():
         for psys in getattr(o, "particle_systems", []):
             psys.point_cache.frame_start = -28 if o.name == "RainVolume" else 1
             psys.point_cache.frame_end = n + 2
-    with bpy.context.temp_override(scene=scn):
-        bpy.ops.ptcache.bake_all(bake=True)
+    if any(getattr(o, "particle_systems", None) for o in bpy.data.objects):
+        with bpy.context.temp_override(scene=scn):
+            bpy.ops.ptcache.bake_all(bake=True)
     return n
 
 

@@ -23,7 +23,8 @@ def arg(name, default=None):
 
 # Look v2 (owner's notes on shot 04): broken-up natural wet reflections, dimmer and less geometric
 # shop/building light, same dark mood. Layout and random sequence are identical to v1.
-LOOK32 = "--look-v3.2" in argv      # v3.2: v3.1 after the overtake review: more dry asphalt, less sheen, real tail-lamp glow
+LOOK_DRY = "--look-dry" in argv    # final: v3.2 with a completely dry road (owner decision: no rain anywhere)
+LOOK32 = "--look-v3.2" in argv or LOOK_DRY      # v3.2: v3.1 after the overtake review: more dry asphalt, less sheen, real tail-lamp glow
 LOOK31 = "--look-v3.1" in argv or LOOK32      # v3.1: physically zoned wet road (dry / damp / puddle) on top of v3
 LOOK3 = "--look-v3" in argv or LOOK31         # Look v3 "Cinematic Realism" = v2 road/stone base + the extras below
 LOOK2 = "--look-v2" in argv or LOOK3
@@ -135,9 +136,32 @@ def road_material():
     else:
         l.new(nm.outputs[0], b.inputs["Normal"])
     b.inputs["Specular IOR Level"].default_value = 0.5 if LOOK2 else 0.6
-    if LOOK31:
+    if LOOK_DRY:
+        _dry_road(n, l, b, tc, rough, nm, diff)
+    elif LOOK31:
         _wet_road_zones(n, l, b, tc, rough, nm, am)
     return m
+
+
+def _dry_road(n, l, b, tc, rough, nm, diff):
+    """Dry night asphalt: full aggregate relief, no water darkening, no puddles, no water film.
+    Roughness 0.60-0.92 from the scanned map, so street lamps and headlights only leave a soft,
+    broken sheen at grazing angles (as on real asphalt) and never a mirror."""
+    an = n.new("ShaderNodeTexNoise"); an.inputs["Scale"].default_value = 0.06; an.inputs["Detail"].default_value = 10
+    an.inputs["Roughness"].default_value = 0.7
+    l.new(tc.outputs["Object"], an.inputs["Vector"])
+    ar = n.new("ShaderNodeMapRange"); ar.inputs["To Min"].default_value = 0.78; ar.inputs["To Max"].default_value = 1.12
+    l.new(an.outputs["Fac"], ar.inputs["Value"])
+    col = n.new("ShaderNodeMixRGB"); col.blend_type = "MULTIPLY"; col.inputs[0].default_value = 1.0
+    l.new(diff.outputs[0], col.inputs[1]); l.new(ar.outputs["Result"], col.inputs[2])
+    l.new(col.outputs[0], b.inputs["Base Color"])
+    rr = n.new("ShaderNodeMapRange"); rr.inputs["To Min"].default_value = 0.60; rr.inputs["To Max"].default_value = 0.92
+    l.new(rough.outputs[0], rr.inputs["Value"]); l.new(rr.outputs["Result"], b.inputs["Roughness"])
+    for lk in list(nm.inputs["Strength"].links):
+        l.remove(lk)
+    nm.inputs["Strength"].default_value = 1.8
+    l.new(nm.outputs[0], b.inputs["Normal"])          # no rain ripples
+    b.inputs["Coat Weight"].default_value = 0.0
 
 
 def _wet_road_zones(n, l, b, tc, rough, nm, albedo):
@@ -198,7 +222,7 @@ def paint_line_material():
     m, n, l = mat("M_RoadPaint_Wet")
     b = bsdf_of(m)
     b.inputs["Base Color"].default_value = (0.55, 0.55, 0.52, 1)
-    b.inputs["Roughness"].default_value = 0.25
+    b.inputs["Roughness"].default_value = 0.6 if LOOK_DRY else 0.25   # dry paint is matte
     return m
 
 
@@ -208,7 +232,7 @@ def curb_materials():
         m, n, l = mat(name)
         b = bsdf_of(m)
         b.inputs["Base Color"].default_value = col
-        b.inputs["Roughness"].default_value = 0.45
+        b.inputs["Roughness"].default_value = 0.68 if LOOK_DRY else 0.45   # dry painted kerb
         out.append(m)
     return out
 
