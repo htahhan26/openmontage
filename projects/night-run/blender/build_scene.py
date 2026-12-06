@@ -617,6 +617,22 @@ if MERC:
     tail = bpy.data.materials.get("Tail_Lens_Red")
     if tail:
         tail.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.8 if LOOK32 else 4.0   # v3.2: saturated red, not a flat pink glow
+    if LOOK32:   # the source model's door mirrors are body paint all over: give the rear-facing glass a real mirror
+        mg = bpy.data.materials.new("Mirror_Glass"); mg.use_nodes = True
+        mb = mg.node_tree.nodes["Principled BSDF"]
+        mb.inputs["Base Color"].default_value = (0.80, 0.82, 0.84, 1)
+        mb.inputs["Metallic"].default_value = 1.0
+        mb.inputs["Roughness"].default_value = 0.03
+        bpy.context.view_layer.update()
+        for o in [o for o in bpy.data.objects if o.type == "MESH" and o.parent and o.parent.name.startswith("w203yar_mirror")]:
+            o.data.materials.append(mg)
+            gi = len(o.data.materials) - 1
+            mw = o.matrix_world.to_3x3()
+            nglass = 0
+            for poly in o.data.polygons:
+                if (mw @ poly.normal).normalized().y < -0.85:   # car faces +Y: the glass looks backwards
+                    poly.material_index = gi; nglass += 1
+            print("MIRROR_GLASS", o.parent.name, nglass, "faces")
     for sx in (1, -1):
         for o in (lamp("Merc_LowBeam", (MX + sx * 0.6, MY + 2.05, 0.68), AIM_FWD, 650, HALOGEN, 50, 0.5, 0.05),
                   glow("Merc_HeadGlow", (MX + sx * 0.6, MY + 2.02, 0.68), HALOGEN, 40, 0.055),

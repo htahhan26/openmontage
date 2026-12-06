@@ -288,7 +288,7 @@ def tyre_spray(root, wheels, n, tag):
         ps.effector_weights.gravity = 0.6
 
 
-def drizzle(root, n, rate=5000):
+def drizzle(root, n, rate=9000):
     """Light rain as real 3D drops in a box around the cars: world-still (they do not travel with the car),
     falling at drizzle speed (~6 m/s) with a slight wind. Only visible where real lights hit them, so they
     catch the headlights and street lamps and vanish in the dark, as in life."""
@@ -297,18 +297,18 @@ def drizzle(root, n, rate=5000):
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = (0.75, 0.78, 0.82, 1)
     bsdf.inputs["Roughness"].default_value = 0.15
-    bsdf.inputs["Alpha"].default_value = 0.35
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.0035, location=(0, 0, -60))
+    bsdf.inputs["Alpha"].default_value = 0.55
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.006, location=(0, 0, -60))
     drop = bpy.context.object
     drop.name = "RainDrop"
     drop.data.materials.append(mat)
     drop.hide_render = True
     bpy.context.view_layer.update()
     c = root.matrix_world.translation
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(c.x + 1.0, c.y + 6.0, 3.5))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(c.x + 1.0, c.y + 6.0, 4.2))
     box = bpy.context.object
     box.name = "RainVolume"
-    box.scale = (16.0, 44.0, 6.0)
+    box.scale = (16.0, 44.0, 7.0)
     bpy.context.view_layer.update()
     box.parent = root
     box.matrix_parent_inverse = root.matrix_world.inverted()
@@ -366,8 +366,8 @@ def shot_OT():
         c.data.dof.focus_object = e
         foc[c] = e
     MIR = Vector((-0.97, 0.53, 0.985)) + Vector((0, MERC_BASE.y, MERC_BASE.z))   # left door mirror, from the car centre
-    GLASS = Vector((0.0, -0.07, 0.0))                                            # its rear-facing glass
-    close_pos, close_look = Vector((-0.03, -0.30, 0.02)), Vector((0.02, 0.60, -0.01))   # glass fills the frame
+    GLASS = Vector((0.045, -0.07, -0.01))                                            # its rear-facing glass
+    close_pos, close_look = Vector((0.045, -0.30, -0.01)), Vector((0.05, 0.60, -0.02))   # centred on the glass, fills the frame
     lerp = lambda a, b, u: a + (b - a) * u
     cl = lambda u: max(0.0, min(1.0, u))
     out2 = lambda u: 1 - (1 - cl(u)) ** 2     # gentle deceleration out of the mirror
@@ -393,7 +393,7 @@ def shot_OT():
         foc[cC].location = m + Vector((0.0, -0.5, 0.6))
         # D: 0.95 m -> 0.30 m behind the mirror glass, smooth, ~0.55 m/s
         d = smooth((t - 9.125) / 1.17)
-        key_cam(cD, tD, f, mir + lerp(Vector((-0.10, -0.95, 0.07)), close_pos, d), mir + close_look)
+        key_cam(cD, tD, f, mir + lerp(Vector((0.0, -0.95, 0.05)), close_pos, d), mir + close_look)
         foc[cD].location = mir + GLASS
         for c in (cA, cB, cC, cD):
             foc[c].keyframe_insert("location", frame=f)
@@ -402,7 +402,7 @@ def shot_OT():
     scn.frame_start, scn.frame_end = 1, n
     for o in bpy.data.objects:
         for psys in getattr(o, "particle_systems", []):
-            psys.point_cache.frame_start = -28 if psys.settings.instance_object and psys.settings.instance_object.name == "RainDrop" else 1
+            psys.point_cache.frame_start = -28 if o.name == "RainVolume" else 1
             psys.point_cache.frame_end = n + 2
     with bpy.context.temp_override(scene=scn):
         bpy.ops.ptcache.bake_all(bake=True)
