@@ -37,7 +37,7 @@ for f, rz in ((1, 0.0), (N, 0.9)):
 # lettering
 cu = bpy.data.curves.new("Title", "FONT")
 cu.body = "NIGHT RUN"
-cu.font = bpy.data.fonts.load("/usr/share/fonts/opentype/inter/InterDisplay-Black.otf")
+cu.font = bpy.data.fonts.load(os.path.join(ROOT, "assets", "fonts", "InterDisplay-BlackItalic.otf"))
 cu.align_x = "CENTER"; cu.align_y = "CENTER"
 cu.space_character = 1.12
 cu.extrude = 0.06; cu.bevel_depth = 0.012; cu.bevel_resolution = 3
@@ -50,7 +50,7 @@ p.inputs["Metallic"].default_value = 1.0; p.inputs["Roughness"].default_value = 
 txt.data.materials.append(chrome)
 
 # red light line under the title, wipes open from the centre on the downbeat
-bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0.05, -0.56))
+bpy.ops.mesh.primitive_plane_add(size=1, location=(0.3, 0.05, -0.56))
 line = bpy.context.active_object; line.name = "RedLine"
 line.rotation_euler = (math.radians(90), 0, 0)
 red = bpy.data.materials.new("RedLine"); red.use_nodes = True
@@ -59,12 +59,12 @@ em = rn.new("ShaderNodeEmission"); em.inputs[0].default_value = (1.0, 0.02, 0.01
 red.node_tree.links.new(em.outputs[0], rn["Material Output"].inputs[0])
 line.data.materials.append(red)
 # the line draws out from the centre over ~0.8 s on the downbeat, then holds, barely breathing
-for f, sx, s in ((1, 0.001, 0), (20, 5.0, 26), (N, 5.2, 20)):
+for f, sx, s in ((1, 0.001, 0), (20, 3.6, 26), (N, 3.75, 20)):
     line.scale = (sx, 0.011, 1); em.inputs[1].default_value = s
     line.keyframe_insert("scale", frame=f); em.inputs[1].keyframe_insert("default_value", frame=f)
 # its glow on the letters and the floor
 bpy.ops.object.light_add(type="AREA", location=(0, 0.4, -0.62))
-rl = bpy.context.active_object; rl.data.shape = "RECTANGLE"; rl.data.size = 6; rl.data.size_y = 0.05
+rl = bpy.context.active_object; rl.data.shape = "RECTANGLE"; rl.data.size = 4; rl.data.size_y = 0.05
 rl.data.color = (1, 0.05, 0.03); rl.rotation_euler = (math.radians(-60), 0, 0)
 for f, e in ((1, 0), (20, 70), (N, 55)):
     rl.data.energy = e; rl.data.keyframe_insert("energy", frame=f)
@@ -116,4 +116,5 @@ os.makedirs(od, exist_ok=True)
 r.filepath = os.path.join(od, "f_")
 if "--save-blend" in argv:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blender", "night_run_title.blend"))
+    bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile()
 bpy.ops.render.render(animation=True)

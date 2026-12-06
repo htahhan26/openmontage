@@ -10,6 +10,6 @@ for s in 03 02 04 05 07; do
   grep MOTIONQC renders/preview/logs/shot_$s.log
   echo "SHOT $s exit $? $(ls renders/preview/shot_$s | wc -l) frames $(date +%T)"
 done
-$B -b --factory-startup -P blender/title.py -- > renders/preview/logs/shot_08.log 2>&1
+$B -b --factory-startup -P blender/title.py -- --save-blend > renders/preview/logs/shot_08.log 2>&1
 echo "SHOT 08 exit $? $(date +%T)"
 echo PREVIEW_RENDER_DONE

@@ -310,5 +310,7 @@ r.image_settings.file_format = "PNG"
 r.image_settings.color_depth = "8"
 if "--save-only" in argv or "--save-blend" in argv:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blender", f"night_run_shot_{SHOT}.blend"))
+    bpy.ops.file.make_paths_relative()   # portable: textures/HDRIs resolve from the project folder on any computer
+    bpy.ops.wm.save_mainfile()
 if "--save-only" not in argv:
     bpy.ops.render.render(animation=True)

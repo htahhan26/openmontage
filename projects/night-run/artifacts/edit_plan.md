@@ -7,14 +7,17 @@
 
 | # | Shot | Edit time | Song time | Bars | Source | Sync |
 |---|------|-----------|-----------|------|--------|------|
-| 01 | Interior Drive | 0.00 – 7.25 | 1:46.7 – 1:54.0 | 3 | **Real POV clip** (rotated to landscape, graded) | Opens on the pre-chorus |
-| 02 | Transition Out | 7.25 – 12.12 | 1:54.0 – 1:58.9 | 2 | CGI: mirror/door close-up, wet road streaking | Whoosh into the drop |
-| 03 | Side by Side → **Near-miss** | 12.12 – 21.78 | 1:58.9 – 2:08.5 | 4 | CGI: A *The Squeeze* → C *Overhead* → B *Through the Gap*, cut on beats | **Lands on the chorus drop.** Horn plus pass-by whoosh at the closest point |
-| 04 | Overtake | 21.78 – 26.61 | 2:08.5 – 2:13.4 | 2 | CGI: the Mercedes pulls ahead | Engine swell |
-| 05 | Rear Tracking | 26.61 – 31.44 | 2:13.4 – 2:18.2 | 2 | CGI: tail lights, Kodiaq behind | |
-| 06 | Return to Reality | 31.44 – 33.85 | 2:18.2 – 2:20.6 | 1 | **Real POV clip** | Cut on the downbeat |
-| 07 | Final Drive | 33.85 – 38.68 | 2:20.6 – 2:25.4 | 2 | CGI hood POV with the star (or the real clip) | "Oh it's wrong but I keep running back to you" |
-| 08 | Title "NIGHT RUN" | 38.68 – 41.20 (+1 s tail fade) | 2:25.4 – 2:28 | 1 | Chrome title, red line, impact hit | Impact on the downbeat |
+| 01 | Interior Drive | 0.000 – 7.250 | 1:46.7 – 1:54.0 | 3 | **Real POV clip** (rotated to landscape, graded) | Opens on the pre-chorus |
+| 02 | Transition Out | 7.250 – 12.125 | 1:54.0 – 1:58.9 | 2 | CGI: mirror/door close-up, wet road streaking | Whoosh into the drop |
+| 03 | Side by Side → **Near-miss** | 12.125 – 21.833 (inner cuts 16.958, 19.375) | 1:58.9 – 2:08.5 | 4 | CGI: A *The Squeeze* → C *Overhead* → B *Through the Gap*, cut on beats | **Lands on the chorus drop.** Horn plus pass-by whoosh at the closest point |
+| 04 | Overtake | 21.833 – 26.667 | 2:08.5 – 2:13.4 | 2 | CGI: the Mercedes pulls ahead | Engine swell |
+| 05 | Rear Tracking | 26.667 – 31.500 | 2:13.4 – 2:18.2 | 2 | CGI: tail lights, Kodiaq behind | |
+| 06 | Return to Reality | 31.500 – 33.958 | 2:18.2 – 2:20.6 | 1 | **Real POV clip** | Cut on the downbeat |
+| 07 | Final Drive | 33.958 – 38.792 | 2:20.6 – 2:25.4 | 2 | CGI hood POV with the star (or the real clip) | "Oh it's wrong but I keep running back to you" |
+| 08 | Title "NIGHT RUN" | 38.792 – 42.333 (tail fade) | 2:25.4 – 2:28 | 1 | Chrome title, red line, impact hit | Impact on the downbeat |
+
+## Beat lock (QC pass)
+Every cut is on the 24 fps frame nearest to a measured downbeat (`wrong_beats.json`), with a maximum error of 21 ms (half a frame). The first draft drifted up to 73 ms late. Real↔CGI transitions are 8-frame motivated pushes (mirror, rear window, windscreen); see `edit/assemble.py`.
 
 ## Sound design (under the song, ducked about −14 dB below the music bus)
 
