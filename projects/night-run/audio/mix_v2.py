@@ -26,10 +26,10 @@ EV = [
     (POV, POV01_IN, 0.0, CUT1 + 0.30, 0.55, "highpass=f=60"),
     (POV, POV02_IN - 0.30, CUT2 - 0.30, TITLE - CUT2 + 0.30 + 0.8, 0.55, "highpass=f=60"),
     # CGI overtake (exterior, dry asphalt): soft diesel cruise + tyre roar, one restrained pass-by whose
-    # loudest point lands where the noses are level (CGI t ~5.8 s)
+    # loudest point lands where the noses are level (CGI t ~6.05 s)
     (A("sfx", "diesel_car_332642.ogg"), 2.0, CUT1 - 0.2, CUT2 - CUT1 + 0.4, 0.22, "lowpass=f=3500"),
     (A("sfx", "passby_exterior_522222.ogg"), 0.0, CUT1, CUT2 - CUT1, 0.10, "lowpass=f=2200"),
-    (A("sfx", "passby_one_465397.ogg"), 0.0, CUT1 + 5.8 - 5.2, 9.3, 0.30, "lowpass=f=7000"),
+    (A("sfx", "passby_one_465397.ogg"), 0.0, CUT1 + 6.05 - 5.2, 9.3, 0.30, "lowpass=f=7000"),
 ]
 
 

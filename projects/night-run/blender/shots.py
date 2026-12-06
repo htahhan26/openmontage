@@ -341,18 +341,19 @@ def shot_OT():
       B  f88-175  front 3/4 from the Mercedes' side: the two cars abreast, then the Mercedes slowly draws ahead
       C  f176-218 close rear 3/4 chase: the Mercedes completes the pass, the Kodiaq stays close behind, in frame
       D  f219-247 slow push onto the same door-mirror glass -> back into the real cabin
-    Speeds: Kodiaq 50 km/h constant; Mercedes 52-57 km/h, max longitudinal accel 1.3 m/s^2 (0.13 g).
+    Speeds: Kodiaq 50 km/h constant; Mercedes 52-58.6 km/h, max longitudinal accel 1.3 m/s^2 (0.13 g).
     """
     n = 247
     kv = kmh(50)
     # Mercedes speed over the Kodiaq (m/s). Designed (nose to nose): -7.5 m at the start and closing on screen,
-    # within 1 m of each other 4.6-6.8 s (side by side), fully clear at 8.7 s, Kodiaq 2.1 m behind at the end
+    # within 1 m of each other 4.6-6.8 s (side by side, 2.2 s), fully clear at 8.35 s, then a natural following
+    # gap: Kodiaq nose 3.5 m behind the Mercedes' rear at the mirror (f240), 4.0 m at the last frame
     def rel(t):
         if t < 5.0:
             return 1.75 + (0.65 - 1.75) * smooth((t - 2.2) / 2.0)
         if t < 8.2:
-            return 0.65 + (2.0 - 0.65) * smooth((t - 5.7) / 1.6)
-        return 2.0 + (1.05 - 2.0) * smooth((t - 8.4) / 1.3)
+            return 0.65 + (2.4 - 0.65) * smooth((t - 5.6) / 2.0)
+        return 2.4 + (1.6 - 2.4) * smooth((t - 9.0) / 1.0)
     ky0 = -120.0
     my0 = ky0 - 7.476       # noses 7.5 m apart at the first frame
     MX, KX = -1.45, 1.55    # both cars keep to the inside of their lanes (city overtake): 0.92 m between the bodies
