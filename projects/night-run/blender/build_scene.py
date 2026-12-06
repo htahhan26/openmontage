@@ -334,13 +334,114 @@ def import_car(path, name, loc, rot_z, target_len):
 
 
 # Real-world lengths (manufacturer data): W203 saloon 4526 mm (facelift); Kodiaq Mk1 4697 mm, Mk2 4758 mm
-merc_rig = kod_rig = None
-if MERC:
-    merc_rig, _ = import_car(MERC, "Mercedes_W203", (1.9, 0, 0), 0, 4.526)
-if KODIAQ:
-    kod_rig, _ = import_car(KODIAQ, "Skoda_Kodiaq", (-1.9, -17, 0), 0, float(arg("--kodiaq-len", "4.758")))
+def append_car(blend, root_name, loc, rot_z=0.0):
+    """Append a prepared car .blend (front=+Y, wheels on Z=0, real scale) and place it."""
+    with bpy.data.libraries.load(blend, link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    for o in dst.objects:
+        if o is not None:
+            scn.collection.objects.link(o)
+    root = bpy.data.objects[root_name]
+    root.location = (root.location.x + loc[0], root.location.y + loc[1], root.location.z + loc[2])
+    root.rotation_euler.z += rot_z
+    return root
 
-# ---------------------------------------------------------------- cameras (9:16)
+
+def lamp(name, loc, rot, energy, color, size_deg, blend=0.35, radius=0.06):
+    bpy.ops.object.light_add(type="SPOT", location=loc)
+    L = bpy.context.active_object
+    L.name = name
+    L.rotation_euler = rot
+    L.data.energy = energy
+    L.data.color = color
+    L.data.spot_size = math.radians(size_deg)
+    L.data.spot_blend = blend
+    L.data.shadow_soft_size = radius
+    return L
+
+
+def glow(name, loc, color, strength, r=0.045):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=16, ring_count=8)
+    o = bpy.context.active_object
+    o.name = name
+    m, n, l = mat(name + "_M")
+    b = bsdf_of(m)
+    b.inputs["Base Color"].default_value = (0, 0, 0, 1)
+    b.inputs["Emission Color"].default_value = (*color, 1)
+    b.inputs["Emission Strength"].default_value = strength
+    o.data.materials.append(m)
+    o.visible_shadow = False
+    return o
+
+
+AIM_FWD = (math.radians(86), 0, math.radians(180))   # spot pointing +Y, slightly down
+AIM_BACK = (math.radians(90), 0, 0)                   # spot pointing -Y
+HALOGEN = (1.0, 0.80, 0.55)
+LED = (0.90, 0.95, 1.0)
+# ---- THE MOMENT: owner's Mercedes, speeding, threads the gap between the white Kodiaq and the
+# right-hand curb. Same direction (+Y). Gaps: Merc body -> curb ≈ 0.30 m, Merc -> Kodiaq ≈ 0.40 m.
+FPS = 24
+MERC_KMH, KOD_KMH = float(arg("--merc-kmh", "85")), float(arg("--kod-kmh", "55"))
+MX, MY = 3.34, 0.0
+KX, KY = float(arg("--kodiaq-x", "1.15")), float(arg("--kodiaq-y", "1.6"))
+scn.render.fps = FPS
+scn.frame_set(1)
+
+
+def parent_keep(o, p):
+    w = o.matrix_world.copy(); o.parent = p; o.matrix_world = w
+
+
+def drive(root, kmh):
+    """Linear motion keyed at frames 0 and 2 so frame 1 (the render) is at the authored position."""
+    step = kmh / 3.6 / FPS
+    y = root.location.y
+    for f, dy in ((0, -step), (2, step)):
+        root.location.y = y + dy
+        root.keyframe_insert("location", index=1, frame=f)
+    root.location.y = y
+    root.keyframe_insert("location", index=1, frame=1)
+    for fc in root.animation_data.action.fcurves:
+        for k in fc.keyframe_points:
+            k.interpolation = "LINEAR"
+
+
+def spin_wheels(prefix_objs, kmh, r=0.32):
+    ang = kmh / 3.6 / FPS / r
+    for w in prefix_objs:
+        x0 = w.rotation_euler.x
+        for f, da in ((0, -ang), (1, 0.0), (2, ang)):
+            w.rotation_euler.x = x0 + da
+            w.keyframe_insert("rotation_euler", index=0, frame=f)
+        for fc in w.animation_data.action.fcurves:
+            for k in fc.keyframe_points:
+                k.interpolation = "LINEAR"
+
+
+merc_root = kod_root = None
+if MERC:
+    merc_root = append_car(MERC, "Mercedes_W203_C220_Owner", (MX, MY, 0))
+    tail = bpy.data.materials.get("Tail_Lens_Red")
+    if tail:
+        tail.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 4.0
+    for sx in (1, -1):
+        for o in (lamp("Merc_LowBeam", (MX + sx * 0.6, MY + 2.05, 0.68), AIM_FWD, 650, HALOGEN, 50, 0.5, 0.05),
+                  glow("Merc_HeadGlow", (MX + sx * 0.6, MY + 2.02, 0.68), HALOGEN, 40, 0.055),
+                  lamp("Merc_Tail", (MX + sx * 0.62, MY - 2.25, 0.87), AIM_BACK, 25, (1.0, 0.05, 0.02), 120, 0.8, 0.08)):
+            parent_keep(o, merc_root)
+    bpy.context.view_layer.update()
+    drive(merc_root, MERC_KMH)
+    spin_wheels([o for o in bpy.data.objects if o.name.startswith("Wheel_") and o.type == "EMPTY"], MERC_KMH)
+if KODIAQ:
+    kod_root = append_car(KODIAQ, "Skoda_Kodiaq_Mk2", (KX, KY, 0))
+    for sx in (1, -1):
+        for o in (lamp("Kodiaq_LED", (KX + sx * 0.68, KY + 2.3, 0.82), AIM_FWD, 1400, LED, 45, 0.3, 0.03),
+                  glow("Kodiaq_HeadGlow", (KX + sx * 0.68, KY + 2.27, 0.82), LED, 120, 0.05)):
+            parent_keep(o, kod_root)
+    bpy.context.view_layer.update()
+    drive(kod_root, KOD_KMH)
+
+# ---------------------------------------------------------------- cameras (9:16), all tracking with the Mercedes
 scn.render.resolution_x = 1080
 scn.render.resolution_y = 1920
 scn.render.resolution_percentage = RES
@@ -360,15 +461,18 @@ def camera(name, loc, look, lens, fstop=None, focus=None):
         cd.dof.use_dof = True
         cd.dof.aperture_fstop = fstop
         cd.dof.focus_distance = focus or d.length
+    if merc_root is not None:
+        bpy.context.view_layer.update()
+        parent_keep(c, merc_root)
     return c
 
 
-# A — Fog Hero: dead-centre, bumper height, car facing camera (echoes ref photo 01)
-camA = camera("CAM_A_FogHero", (1.9, 7.8, 0.55), (1.9, 0, 0.75), 24, 2.8, 7.6)
-# B — Pursuit: low off the rear-right flank looking back; the Kodiaq's lights cut the fog behind
-camB = camera("CAM_B_Pursuit", (4.3, 1.8, 0.62), (1.4, -3.2, 0.85), 28, 2.8, 5.2)
-# C — Side tracking profile: long lens, lamps stream past
-camC = camera("CAM_C_SideTrack", (-6.5, 0.4, 1.0), (1.9, 0.4, 0.75), 50, 2.0, 8.4)
+# A — The Squeeze: low, ahead of both cars, looking back; Kodiaq left, curb right, Mercedes nosing through the gap
+camA = camera("CAM_A_TheSqueeze", (2.6, 9.0, 0.5), (2.6, 0.0, 0.78), 40, 2.8, 6.8)
+# B — Through the Gap: curb-level, behind and right of the Mercedes, looking up the gap
+camB = camera("CAM_B_ThroughTheGap", (4.05, -7.2, 0.32), (2.5, 3.0, 0.8), 24, 4.0, 5.2)
+# C — Overhead: drone straight down, tracking; shows how tight the gaps really are
+camC = camera("CAM_C_Overhead", (2.5, 0.8, 13.0), (2.5, 0.81, 0.0), 50, None, None)
 
 # ---------------------------------------------------------------- render settings
 scn.render.engine = "CYCLES"
@@ -384,7 +488,9 @@ scn.view_settings.view_transform = "AgX"
 scn.view_settings.look = "AgX - Medium High Contrast"
 scn.view_settings.exposure = float(arg("--exposure", "0.0"))
 scn.render.image_settings.file_format = "PNG"
-scn.render.use_motion_blur = False
+scn.render.use_motion_blur = "--no-blur" not in argv
+scn.render.motion_blur_shutter = float(arg("--shutter", "0.5"))
+scn.frame_set(1)
 
 os.makedirs(OUT, exist_ok=True)
 tag = arg("--tag", "env")
