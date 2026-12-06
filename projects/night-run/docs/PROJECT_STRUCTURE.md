@@ -2,7 +2,7 @@
 
 Everything for the film lives under `projects/night-run/`. Scripts and docs are versioned in git
 (branch `claude/fervent-shannon-c7eey8`). Large or private files (models, HDRIs, the song, the owner's
-photos/video, renders) are **not** in git. They are delivered as a downloadable archive (`NIGHT_RUN_project.tar`).
+photos/video, renders) are **not** in git. They are delivered as a downloadable archive (`NIGHT_RUN_project.zip`).
 
 ```
 projects/night-run/
@@ -32,7 +32,7 @@ projects/night-run/
 ├── docs/                      ASSET_REPORT.md · PROJECT_STRUCTURE.md · qc/motion_XX.json
 └── renders/
     ├── lookdev/               early look-development stills
-    ├── qc/                    model sheets, compare_real_vs_cgi.jpg
+    ├── qc/                    model sheets, compare_real_vs_cgi.jpg, look_v1/v3/v3.1 comparisons, transitions/ (cut contact sheets)
     ├── final/                 full-res test stills (1920x1080)
     ├── preview/shot_XX/       preview frames (PNG), night_run_mix.wav, NIGHT_RUN_preview_960x540.mp4
     └── final_4k/              (empty until the approved 4K render)

@@ -7,7 +7,7 @@ B=${BLENDER:-/opt/blender/blender-4.5.17-linux-x64/blender}
 OUT=${1:-$PWD/../NIGHT_RUN_project.zip}
 D=$(basename "$PWD")
 # manifest of everything that goes in
-find . -type f ! -name "*.blend1" ! -path "./renders/preview/_seg/*" ! -path "*/__pycache__/*" ! -name MANIFEST.sha256 \
+find . -type f ! -name "*.blend1" ! -path "./renders/preview/_seg/*" ! -path "*/__pycache__/*" ! -name MANIFEST.sha256 ! -name archive_verification.txt \
   | sort | xargs -d '\n' sha256sum > MANIFEST.sha256
 rm -f "$OUT"
 ( cd .. && zip -q -r -1 "$OUT" "$D" -x "*.blend1" -x "$D/renders/preview/_seg/*" -x "*/__pycache__/*" )
@@ -23,3 +23,5 @@ REP=docs/qc/archive_verification.txt
   done; } | tee "$REP.new"
 grep -q '"missing": \[\]' "$REP.new" && ! grep '"missing": \["' "$REP.new" && echo "blend dependencies: none missing"
 mv "$REP.new" "$REP"; rm -rf "$T"
+# put the report itself in the archive (it is not in the manifest: it is written after the check)
+( cd .. && zip -q "$OUT" "$D/$REP" ) && echo "report added: $REP"
