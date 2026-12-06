@@ -74,8 +74,8 @@ def road_material():
     noise.inputs["Roughness"].default_value = 0.6
     l.new(tc.outputs["Object"], noise.inputs["Vector"])
     ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.48
-    ramp.color_ramp.elements[1].position = 0.58
+    ramp.color_ramp.elements[0].position = 0.42
+    ramp.color_ramp.elements[1].position = 0.52
     l.new(noise.outputs["Fac"], ramp.inputs[0])
     # wet darkening of albedo
     dark = n.new("ShaderNodeMixRGB")
@@ -130,8 +130,8 @@ def stone_material():
     br = n.new("ShaderNodeTexBrick")
     br.inputs["Scale"].default_value = 1.2
     br.inputs["Mortar Size"].default_value = 0.01
-    br.inputs["Color1"].default_value = (0.55, 0.48, 0.38, 1)
-    br.inputs["Color2"].default_value = (0.48, 0.42, 0.33, 1)
+    br.inputs["Color1"].default_value = (0.26, 0.23, 0.18, 1)
+    br.inputs["Color2"].default_value = (0.22, 0.19, 0.15, 1)
     br.inputs["Mortar"].default_value = (0.3, 0.27, 0.22, 1)
     l.new(tc.outputs["Object"], br.inputs["Vector"])
     l.new(br.outputs["Color"], b.inputs["Base Color"])
@@ -174,6 +174,32 @@ def lamp_head_material():
 
 
 # ---------------------------------------------------------------- geometry helpers
+SIGN_COLORS = [(0.1, 1.0, 0.35), (1.0, 0.1, 0.15), (0.2, 0.45, 1.0), (1.0, 0.3, 0.75), (1.0, 0.55, 0.15)]
+_EMIT = {}
+
+
+def emit_mat(color, strength):
+    key = (tuple(round(c, 2) for c in color), round(strength))
+    if key not in _EMIT:
+        m, n, l = mat("M_Emit_%d" % len(_EMIT))
+        b = bsdf_of(m)
+        b.inputs["Base Color"].default_value = (0, 0, 0, 1)
+        b.inputs["Emission Color"].default_value = (*color, 1)
+        b.inputs["Emission Strength"].default_value = strength
+        _EMIT[key] = m
+    return _EMIT[key]
+
+
+def emissive_plane(name, loc, size, color, strength, sx):
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc)
+    o = bpy.context.active_object
+    o.name = name
+    o.rotation_euler = (0, math.radians(90), 0)
+    o.scale = (size[1], size[0], 1)
+    o.data.materials.append(emit_mat(color, strength))
+    o.visible_shadow = False
+    return o
+
 def box(name, loc, size, material, parent=None):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     o = bpy.context.active_object
@@ -236,7 +262,7 @@ for k, y in enumerate(range(-200, 201, 32)):
         bpy.ops.object.light_add(type="SPOT", location=(x - sx * 1.75, yy, 8.78))
         L = bpy.context.active_object
         L.data.energy = 4200
-        L.data.color = (0.86, 0.96, 1.0)
+        L.data.color = (1.0, 0.66, 0.34) if k % 3 == 0 else (0.86, 0.96, 1.0)   # mix of sodium + LED, as in the POV clip
         L.data.spot_size = math.radians(118)
         L.data.spot_blend = 0.6
         L.data.shadow_soft_size = 0.25
@@ -251,20 +277,42 @@ for sx in (-1, 1):
         w = random.uniform(14, 26)
         h = random.choice([9, 12, 15, 18])
         d = random.uniform(10, 14)
-        x = sx * (ROAD_W / 2 + 7.0 + d / 2 + random.uniform(0, 8))
+        x = sx * (ROAD_W / 2 + 13.0 + d / 2 + random.uniform(0, 10))
         box("Building", (x, y + w / 2, h / 2), (d, w, h), stone)
         # window grid on road-facing facade
         fx = x - sx * (d / 2 + 0.02)
         for fl in range(int(h // 3)):
             for c in range(int(w // 3.2)):
-                lit = random.random() < 0.18
+                lit = random.random() < 0.12
                 plane_y = y + 1.6 + c * 3.2
                 bpy.ops.mesh.primitive_plane_add(size=1, location=(fx, plane_y, 1.6 + fl * 3.0))
                 o = bpy.context.active_object
                 o.rotation_euler = (0, math.radians(90), 0)
                 o.scale = (1.4, 1.1, 1)
                 o.data.materials.append(wl if lit else wd)
+        # ground-floor shopfront glow + illuminated sign (green/red/blue/white neon, as in the POV clip)
+        shop_w = min(w - 2, random.uniform(5, 12))
+        sy = y + random.uniform(1, max(1.2, w - shop_w - 1)) + shop_w / 2
+        emissive_plane("ShopGlow", (fx - sx * 0.01, sy, 1.5), (shop_w, 2.4), (1.0, 0.6, 0.3), 0.7, sx)
+        emissive_plane("ShopSign", (fx - sx * 0.03, sy, 3.4), (shop_w * random.uniform(0.6, 1.0), 0.7),
+                       random.choice(SIGN_COLORS), random.uniform(6, 14), sx)
         y += w + random.uniform(4, 12)
+
+# distant city lights -> bokeh in DOF shots
+for _ in range(int(arg("--bokeh-count", "160"))):
+    yy = random.choice((-1, 1)) * random.uniform(90, 300)
+    xx = random.choice((-1, 1)) * random.uniform(5, 30)
+    zz = random.uniform(0.8, 9)
+    col = random.choice(SIGN_COLORS + [(1.0, 0.8, 0.55)] * 6 + [(0.9, 0.95, 1.0)] * 4)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=random.uniform(0.12, 0.3), location=(xx, yy, zz), segments=8, ring_count=6)
+    o = bpy.context.active_object
+    o.data.materials.append(emit_mat(col, random.uniform(15, 45)))
+    o.visible_shadow = False
+# traffic signals ahead (red/green pairs) like the junctions in the clip
+for yy, c in ((70, (1, 0.08, 0.05)), (140, (0.1, 1, 0.35)), (210, (1, 0.08, 0.05))):
+    for sx in (-1, 1):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.18, location=(sx * (ROAD_W / 2 + 0.6), yy, 4.2), segments=12, ring_count=8)
+        o = bpy.context.active_object; o.data.materials.append(emit_mat(c, 60)); o.visible_shadow = False
 
 # ---------------------------------------------------------------- volumetric fog
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 14))
@@ -471,7 +519,7 @@ def camera(name, loc, look, lens, fstop=None, focus=None):
 
 
 # A — The Squeeze: low, ahead of both cars, looking back; Mercedes threading between kerb and Kodiaq
-camA = camera("CAM_A_TheSqueeze", (-2.3, 10.5, 0.55), (-2.3, 0.0, 0.8), 35, 2.8, 8.2)
+camA = camera("CAM_A_TheSqueeze", (-2.3, 10.5, 0.55), (-2.3, 0.0, 0.8), 35, 1.8, 8.2)
 # B — Through the Gap: kerb-level, behind the Mercedes, looking up the gap
 camB = camera("CAM_B_ThroughTheGap", (-4.05, -7.5, 0.34), (-2.4, 3.0, 0.8), 24, 4.0, 5.4)
 # C — Overhead: drone straight down, tracking; shows how tight the gaps really are
