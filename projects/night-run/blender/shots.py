@@ -51,6 +51,12 @@ def animate_car(root, base, wheels, radius, n, y0, speed_fn, x_fn, sign_fn, axis
     """speed_fn(t)->m/s, x_fn(t)->lateral x. Keys every frame (+ one before/after for motion blur)."""
     dt = 1.0 / FPS
     y, dist = y0, 0.0
+    bpy.context.view_layer.update()
+    # rolling radius = hub height above the road (tyre touches z = 0); remember rest pose of each wheel
+    rest = {w.name: (w.matrix_world.translation.z, w.rotation_euler.z, sign_fn(w)) for w in wheels}
+    ys = sorted(w.matrix_world.translation.y for w in wheels)
+    wheelbase = abs(ys[-1] - ys[0]) or 2.7
+    front = sorted(wheels, key=lambda w: w.matrix_world.translation.y)[2:]   # cars face +Y at rest
     prev_v = speed_fn(0)
     samples = {}
     # integrate from frame 0 (one frame of pre-roll for motion blur)
@@ -76,9 +82,15 @@ def animate_car(root, base, wheels, radius, n, y0, speed_fn, x_fn, sign_fn, axis
         root.rotation_euler = Euler((pitch, roll, BASE_ROT[root.name] + yaw), "ZYX")
         root.keyframe_insert("location", frame=f)
         root.keyframe_insert("rotation_euler", frame=f)
+        # Ackermann-free bicycle model: front-wheel steer from the path's yaw rate
+        yaw_rate = (-math.atan2((x_fn(t + 0.1) - x_fn(t)) / 0.1, max(speed_fn(t + 0.05), 0.1))
+                    + math.atan2((x_fn(t) - x_fn(t - 0.1)) / 0.1, max(speed_fn(t - 0.05), 0.1))) / 0.1
+        steer = math.atan(wheelbase * yaw_rate / max(v, 0.1))
         for w in wheels:
-            w.rotation_euler[axis] = sign_fn(w) * dist / radius
-            w.keyframe_insert("rotation_euler", index=axis, frame=f)
+            r, z0, sg = rest[w.name]
+            w.rotation_euler[axis] = sg * dist / r
+            w.rotation_euler.z = z0 + (steer if w in front else 0.0)
+            w.keyframe_insert("rotation_euler", frame=f)
     for o in [root] + wheels:
         if o.animation_data and o.animation_data.action:
             for fc in o.animation_data.action.fcurves:
@@ -91,8 +103,8 @@ BASE_ROT = {MERC.name: MERC.rotation_euler.z, KOD.name: KOD.rotation_euler.z}
 merc_wheels = [o for o in bpy.data.objects if o.name.startswith("Wheel_")]
 kod_wheels = [o for o in bpy.data.objects if o.name.startswith("KWheel_")]
 merc_sign = lambda w: 1.0 if abs(math.sin(w.rotation_euler.z / 2)) < 0.5 else -1.0   # local z 0 vs pi
-kod_sign = lambda w: -1.0   # root is Rz(-pi/2): local +Y == world +X, so spin about local Y
-KAX = 1
+kod_sign = lambda w: -1.0   # world spin = -(v/r) about X (rolling toward +Y)
+KAX = 0   # KWheel parent-inverse cancels the root turn: local X == world X
 
 
 def merc_pos(samples, f):
@@ -157,15 +169,18 @@ def shot_02():
     return n
 
 
+KX03 = -1.08   # Kodiaq lane position in the squeeze: ~18 cm mirror-to-mirror (checked by check_motion.py)
+
+
 def shot_03():
-    n = 232
+    n = 233          # 12.125 s -> 21.833 s: cut lands on the downbeat at 21.83
     kv = kmh(62); mv = kv + 2.2          # closing speed 2.2 m/s: the squeeze lasts ~2 s
     ky0 = -150.0
     my0 = ky0 - 13.2                      # noses level at t = 6.0 s (inside the overhead cut)
     # Mercedes: from behind-left, moves to the kerb, threads the gap, eases back out
     mx = lambda t: ramp(t, 1.8, 4.2, -2.35, -3.34) if t < 8.2 else ramp(t, 8.2, 9.9, -3.34, -2.8)
     ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, my0, lambda t: mv, mx, merc_sign)
-    ks = animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, ky0, lambda t: kv, lambda t: -1.15, kod_sign, KAX)
+    ks = animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, ky0, lambda t: kv, lambda t: KX03, kod_sign, KAX)
     cA, tA = make_cam("CAM_03A_Squeeze", 35, 2.0)
     cC, tC = make_cam("CAM_03C_Overhead", 35)
     cB, tB = make_cam("CAM_03B_ThroughTheGap", 24, 4.0)

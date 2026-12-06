@@ -166,7 +166,7 @@ def P(name, **kw):
     return m
 
 
-PAINT = P("Car_Paint_Tansanite", **{"Base Color": (0.006, 0.010, 0.032, 1), "Metallic": 0.55, "Roughness": 0.32,
+PAINT = P("Car_Paint_Tansanite", **{"Base Color": (0.004, 0.0065, 0.022, 1), "Metallic": 0.55, "Roughness": 0.32,
                                     "Coat Weight": 1.0, "Coat Roughness": 0.04, "Coat IOR": 1.5})
 # subtle clear-coat fade (hood/roof chalkiness seen in ref 03) via noise on coat roughness
 nt = PAINT.node_tree; nb = nt.nodes["Principled BSDF"]
@@ -181,13 +181,14 @@ nt.links.new(vo.outputs["Distance"], bm_.inputs["Height"]); nt.links.new(bm_.out
 
 GLOSS_BLACK = P("Gloss_Black", **{"Base Color": (0.01, 0.01, 0.01, 1), "Roughness": 0.12, "Coat Weight": 1.0, "Coat Roughness": 0.03})
 TRIM = P("Trim_BlackPlastic", **{"Base Color": (0.018, 0.018, 0.018, 1), "Roughness": 0.55})
-RUBBER = P("Tyre_Rubber", **{"Base Color": (0.008, 0.008, 0.008, 1), "Roughness": 0.7})
-RIM = P("Rim_GlossBlack", **{"Base Color": (0.012, 0.012, 0.014, 1), "Metallic": 0.6, "Roughness": 0.18, "Coat Weight": 1.0, "Coat Roughness": 0.05})
+RUBBER = P("Tyre_Rubber", **{"Base Color": (0.005, 0.005, 0.005, 1), "Roughness": 0.82})
+RIM = P("Rim_GlossBlack", **{"Base Color": (0.008, 0.008, 0.009, 1), "Metallic": 0.15, "Roughness": 0.32, "Coat Weight": 0.6, "Coat Roughness": 0.12})   # satin black (refs 04/06)
 CHROME = P("Chrome", **{"Base Color": (0.9, 0.9, 0.9, 1), "Metallic": 1.0, "Roughness": 0.05})
-REFLECTOR = P("Lamp_Reflector", **{"Base Color": (0.85, 0.85, 0.85, 1), "Metallic": 1.0, "Roughness": 0.08})
+REFLECTOR = P("Lamp_Reflector", **{"Base Color": (0.55, 0.55, 0.56, 1), "Metallic": 1.0, "Roughness": 0.28})
 GLASS = P("Glass_Clear", **{"Base Color": (1, 1, 1, 1), "Roughness": 0.0, "Transmission Weight": 1.0, "IOR": 1.52})
 TINT = P("Glass_Tint", **{"Base Color": (0.30, 0.33, 0.33, 1), "Roughness": 0.0, "Transmission Weight": 1.0, "IOR": 1.52})
-LENS = P("Headlamp_Lens_Aged", **{"Base Color": (1.0, 0.93, 0.78, 1), "Roughness": 0.14, "Transmission Weight": 1.0, "IOR": 1.49})
+LENS = P("Headlamp_Lens_Aged", **{"Base Color": (0.97, 0.90, 0.74, 1), "Roughness": 0.34, "Transmission Weight": 0.92, "IOR": 1.49,
+                                    "Coat Weight": 0.4, "Coat Roughness": 0.25})   # oxidised, milky lenses (refs 02/04)
 TAIL = P("Tail_Lens_Red", **{"Base Color": (0.6, 0.01, 0.01, 1), "Roughness": 0.05, "Transmission Weight": 0.85, "IOR": 1.49,
                              "Emission Color": (1.0, 0.02, 0.01, 1), "Emission Strength": 0.0})
 INTERIOR = P("Interior_Dark", **{"Base Color": (0.025, 0.025, 0.027, 1), "Roughness": 0.6})
@@ -242,9 +243,9 @@ for r in wheel_roots:
 mnB, mxB = bbox(parts.get("w203yar_bumper_F_b", []))
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0, mnB.y + 0.13, mnB.z + 0.008))
 lip = bpy.context.active_object; lip.name = "Aftermarket_FrontLip"
-lip.scale = ((mxB.x - mnB.x) * 0.70, 0.11, 0.016)
+lip.scale = ((mxB.x - mnB.x) * 0.86, 0.085, 0.016)   # owner's lip spans nearly the full bumper (refs 02/04)
 bpy.ops.object.transform_apply(scale=True)
-bev = lip.modifiers.new("bev", "BEVEL"); bev.width = 0.008; bev.segments = 3
+bev = lip.modifiers.new("bev", "BEVEL"); bev.width = 0.007; bev.segments = 3
 assign(lip, GLOSS_BLACK)
 
 # ---- 5. final orientation/scale: front -> +Y, wheels on Z=0, length 4.526 m

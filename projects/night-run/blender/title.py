@@ -22,6 +22,8 @@ env.image = bpy.data.images.load(os.path.join(ROOT, "assets", "hdri", "modern_bu
 mp = nt.nodes.new("ShaderNodeMapping"); tc = nt.nodes.new("ShaderNodeTexCoord")
 nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"]); nt.links.new(mp.outputs[0], env.inputs[0])
 nt.links.new(env.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = 0.55
+for f, e in ((1, 0.0), (6, 0.0), (36, 0.55)):
+    bg.inputs[1].default_value = e; bg.inputs[1].keyframe_insert("default_value", frame=f)
 # camera rays see black; reflections see the HDRI
 lp = nt.nodes.new("ShaderNodeLightPath"); mix = nt.nodes.new("ShaderNodeMixShader")
 blk = nt.nodes.new("ShaderNodeBackground"); blk.inputs[0].default_value = (0, 0, 0, 1)
@@ -56,19 +58,23 @@ rn = red.node_tree.nodes; rn.remove(rn["Principled BSDF"])
 em = rn.new("ShaderNodeEmission"); em.inputs[0].default_value = (1.0, 0.02, 0.01, 1)
 red.node_tree.links.new(em.outputs[0], rn["Material Output"].inputs[0])
 line.data.materials.append(red)
-for f, sx, s in ((1, 0.001, 0), (9, 5.0, 60), (N, 5.3, 40)):
-    line.scale = (sx, 0.018, 1); em.inputs[1].default_value = s
+# the line draws out from the centre over ~0.8 s on the downbeat, then holds, barely breathing
+for f, sx, s in ((1, 0.001, 0), (20, 5.0, 26), (N, 5.2, 20)):
+    line.scale = (sx, 0.011, 1); em.inputs[1].default_value = s
     line.keyframe_insert("scale", frame=f); em.inputs[1].keyframe_insert("default_value", frame=f)
 # its glow on the letters and the floor
 bpy.ops.object.light_add(type="AREA", location=(0, 0.4, -0.62))
 rl = bpy.context.active_object; rl.data.shape = "RECTANGLE"; rl.data.size = 6; rl.data.size_y = 0.05
 rl.data.color = (1, 0.05, 0.03); rl.rotation_euler = (math.radians(-60), 0, 0)
-for f, e in ((1, 0), (9, 120), (N, 80)):
+for f, e in ((1, 0), (20, 70), (N, 55)):
     rl.data.energy = e; rl.data.keyframe_insert("energy", frame=f)
 # key light sweeping across the chrome
 bpy.ops.object.light_add(type="AREA", location=(-6, 3, 1.5))
 kl = bpy.context.active_object; kl.data.size = 0.6; kl.data.energy = 250
 kl.constraints.new("TRACK_TO").target = txt
+# letters emerge from darkness: key light fades up behind the line
+for f, e in ((1, 0), (8, 0), (34, 250)):
+    kl.data.energy = e; kl.data.keyframe_insert("energy", frame=f)
 for f, x in ((1, -6), (N, 6)):
     kl.location.x = x; kl.keyframe_insert("location", index=0, frame=f)
 for L in (rl, kl):
@@ -79,7 +85,7 @@ cd = bpy.data.cameras.new("Cam"); cd.lens = 50
 cam = bpy.data.objects.new("Cam", cd); scn.collection.objects.link(cam); scn.camera = cam
 cd.dof.use_dof = True; cd.dof.focus_object = txt; cd.dof.aperture_fstop = 2.8
 cam.rotation_euler = (math.radians(88), 0, 0)
-for f, y, z in ((1, -10.5, -0.05), (N, -8.9, 0.02)):
+for f, y, z in ((1, -10.5, -0.05), (N, -9.5, 0.0)):
     cam.location = (0, y, z); cam.keyframe_insert("location", frame=f)
 for o in (cam, kl):
     for fc in o.animation_data.action.fcurves:
@@ -96,7 +102,7 @@ scn.view_settings.view_transform = "AgX"; scn.view_settings.look = "AgX - Medium
 # bloom via the compositor glare node
 scn.use_nodes = True; ct = scn.node_tree
 rln = ct.nodes.new("CompositorNodeRLayers"); gl = ct.nodes.new("CompositorNodeGlare")
-gl.glare_type = "FOG_GLOW"; gl.quality = "HIGH"; gl.threshold = 1.2; gl.size = 7; gl.mix = -0.4
+gl.glare_type = "FOG_GLOW"; gl.quality = "HIGH"; gl.threshold = 1.6; gl.size = 6; gl.mix = -0.6
 ct.links.new(rln.outputs[0], gl.inputs[0]); ct.links.new(gl.outputs[0], ct.nodes["Composite"].inputs[0])
 if A("--frames"):
     a, b = A("--frames").split("-"); scn.frame_start, scn.frame_end = int(a), int(b)
