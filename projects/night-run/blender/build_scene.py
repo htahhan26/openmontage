@@ -23,7 +23,9 @@ def arg(name, default=None):
 
 # Look v2 (owner's notes on shot 04): broken-up natural wet reflections, dimmer and less geometric
 # shop/building light, same dark mood. Layout and random sequence are identical to v1.
-LOOK2 = "--look-v2" in argv
+LOOK3 = "--look-v3" in argv          # Look v3 "Cinematic Realism" = v2 road/stone base + the extras below
+LOOK2 = "--look-v2" in argv or LOOK3
+H = lambda *k: (hash(k) % 10007) / 10007.0   # deterministic per-object variation (keeps the random() layout identical)
 
 
 MERC = arg("--mercedes")
@@ -88,7 +90,17 @@ def road_material():
     dark.inputs[0].default_value = 0.55
     dark.inputs[2].default_value = (0.35, 0.35, 0.37, 1)
     l.new(diff.outputs[0], dark.inputs[1])
-    l.new(dark.outputs[0], b.inputs["Base Color"])
+    if LOOK3:   # natural surface variation: worn/patched asphalt, slightly darker wheel tracks
+        an = n.new("ShaderNodeTexNoise"); an.inputs["Scale"].default_value = 0.06; an.inputs["Detail"].default_value = 10
+        an.inputs["Roughness"].default_value = 0.7
+        l.new(tc.outputs["Object"], an.inputs["Vector"])
+        ar = n.new("ShaderNodeMapRange"); ar.inputs["To Min"].default_value = 0.72; ar.inputs["To Max"].default_value = 1.18
+        l.new(an.outputs["Fac"], ar.inputs["Value"])
+        am = n.new("ShaderNodeMixRGB"); am.blend_type = "MULTIPLY"; am.inputs[0].default_value = 1.0
+        l.new(dark.outputs[0], am.inputs[1]); l.new(ar.outputs["Result"], am.inputs[2])
+        l.new(am.outputs[0], b.inputs["Base Color"])
+    else:
+        l.new(dark.outputs[0], b.inputs["Base Color"])
     # roughness: damp everywhere (x0.45), mirror-like in puddles (0.03)
     damp = n.new("ShaderNodeMath"); damp.operation = "MULTIPLY"; damp.inputs[1].default_value = 0.78 if LOOK2 else 0.72
     l.new(rough.outputs[0], damp.inputs[0])
@@ -107,7 +119,11 @@ def road_material():
     l.new(nor.outputs[0], nm.inputs["Color"])
     inv = n.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0
     l.new(ramp.outputs[0], inv.inputs[1])
-    l.new(inv.outputs[0], nm.inputs["Strength"])
+    if LOOK3:   # visible aggregate texture on the damp (non-puddle) asphalt
+        ns = n.new("ShaderNodeMath"); ns.operation = "MULTIPLY"; ns.inputs[1].default_value = 1.6
+        l.new(inv.outputs[0], ns.inputs[0]); l.new(ns.outputs[0], nm.inputs["Strength"])
+    else:
+        l.new(inv.outputs[0], nm.inputs["Strength"])
     if LOOK2:   # rain ripples / micro-relief over the whole surface so reflections break up
         rn = n.new("ShaderNodeTexNoise"); rn.inputs["Scale"].default_value = 45.0; rn.inputs["Detail"].default_value = 3
         l.new(tc.outputs["Object"], rn.inputs["Vector"])
@@ -173,6 +189,22 @@ def window_material():
     b.inputs["Base Color"].default_value = (0.02, 0.02, 0.02, 1)
     b.inputs["Emission Color"].default_value = (1.0, 0.78, 0.5, 1)
     b.inputs["Emission Strength"].default_value = 1.1 if LOOK2 else 3.0
+    if LOOK3:   # every lit window different: 2700-4500 K, dim to medium, soft interior falloff / curtains
+        oi = n.new("ShaderNodeObjectInfo")
+        cr = n.new("ShaderNodeValToRGB")
+        cr.color_ramp.elements[0].color = (1.0, 0.62, 0.34, 1)
+        cr.color_ramp.elements[1].color = (0.80, 0.88, 1.0, 1)
+        cr.color_ramp.elements.new(0.75).color = (1.0, 0.80, 0.58, 1)
+        l.new(oi.outputs["Random"], cr.inputs[0]); l.new(cr.outputs[0], b.inputs["Emission Color"])
+        tcw = n.new("ShaderNodeTexCoord")
+        cn = n.new("ShaderNodeTexNoise"); cn.inputs["Scale"].default_value = 3.0; cn.inputs["Detail"].default_value = 2
+        l.new(tcw.outputs["Generated"], cn.inputs["Vector"])
+        st = n.new("ShaderNodeMath"); st.operation = "MULTIPLY_ADD"
+        st.inputs[1].default_value = 0.9; st.inputs[2].default_value = 0.15
+        l.new(oi.outputs["Random"], st.inputs[0])
+        fo = n.new("ShaderNodeMath"); fo.operation = "MULTIPLY"
+        l.new(st.outputs[0], fo.inputs[0]); l.new(cn.outputs["Fac"], fo.inputs[1])
+        l.new(fo.outputs[0], b.inputs["Emission Strength"])
     return m
 
 
@@ -180,7 +212,7 @@ def window_dark_material():
     m, n, l = mat("M_WindowDark")
     b = bsdf_of(m)
     b.inputs["Base Color"].default_value = (0.01, 0.012, 0.015, 1)
-    b.inputs["Roughness"].default_value = 0.05
+    b.inputs["Roughness"].default_value = 0.12 if LOOK3 else 0.05
     return m
 
 
@@ -197,7 +229,7 @@ def lamp_head_material():
     m, n, l = mat("M_LampLED")
     b = bsdf_of(m)
     b.inputs["Emission Color"].default_value = (0.85, 0.95, 1.0, 1)  # cool LED, slight green-cyan like ref photo 01
-    b.inputs["Emission Strength"].default_value = 60.0
+    b.inputs["Emission Strength"].default_value = 30.0 if LOOK3 else 60.0   # v3: no blown lamp heads
     return m
 
 
@@ -307,6 +339,15 @@ for sx in (-1, 1):
         d = random.uniform(10, 14)
         x = sx * (ROAD_W / 2 + 13.0 + d / 2 + random.uniform(0, 10))
         box("Building", (x, y + w / 2, h / 2), (d, w, h), stone)
+        if LOOK3:   # architectural depth: floor ledges, parapet, plinth, pilasters (Jerusalem-stone vernacular)
+            ff = x - sx * (d / 2)
+            for fl in range(1, int(h // 3)):
+                box("Ledge", (ff - sx * 0.09, y + w / 2, fl * 3.0 + 0.05), (0.18, w + 0.1, 0.14), stone)
+            box("Parapet", (ff - sx * 0.06, y + w / 2, h + 0.45), (0.12, w, 0.9), stone)
+            box("Plinth", (ff - sx * 0.07, y + w / 2, 0.5), (0.14, w, 1.0), stone)
+            for k in range(int(w // 6.4) + 1):
+                if H(round(y, 1), k, sx) < 0.6:
+                    box("Pilaster", (ff - sx * 0.08, y + 0.3 + k * 6.4, h / 2), (0.16, 0.45, h), stone)
         # window grid on road-facing facade
         fx = x - sx * (d / 2 + 0.02)
         for fl in range(int(h // 3)):
@@ -319,13 +360,25 @@ for sx in (-1, 1):
                 o.scale = (1.4, 1.1, 1)
                 if LOOK2 and lit:   # deterministic thinning: fewer lit windows, no regular pattern
                     lit = (hash((round(plane_y, 1), fl, sx)) % 100) < 55
+                if LOOK3:   # varied window proportions + a stone sill casting a shadow line under each one
+                    wh, ww = 1.4 + 0.3 * H(plane_y, fl), 1.0 + 0.25 * H(fl, plane_y, 2)
+                    o.scale = (wh, ww, 1)   # plane is turned 90 deg: local X = height, local Y = width
+                    box("Sill", (fx - sx * 0.07, plane_y, 1.6 + fl * 3.0 - wh / 2 - 0.035), (0.14, ww + 0.16, 0.07), stone)
                 o.data.materials.append(wl if lit else wd)
         # ground-floor shopfront glow + illuminated sign (green/red/blue/white neon, as in the POV clip)
         shop_w = min(w - 2, random.uniform(5, 12))
         sy = y + random.uniform(1, max(1.2, w - shop_w - 1)) + shop_w / 2
-        emissive_plane("ShopGlow", (fx - sx * 0.01, sy, 1.5), (shop_w, 1.7 if LOOK2 else 2.4), (1.0, 0.55, 0.25), 0.07 if LOOK2 else 0.25, sx)
+        if LOOK3:   # soft shopfront: barely-lit display glass + a real area light spilling onto the pavement
+            emissive_plane("ShopGlass", (fx - sx * 0.01, sy, 1.45), (shop_w, 2.1), (1.0, 0.70, 0.45), 0.035, sx)
+            ld = bpy.data.lights.new("ShopSpill", "AREA"); ld.shape = "RECTANGLE"
+            ld.size, ld.size_y = 1.2, shop_w; ld.energy = 25 + 35 * H(sy, sx); ld.color = (1.0, 0.72, 0.48)
+            lo = bpy.data.objects.new("ShopSpill", ld); bpy.context.scene.collection.objects.link(lo)
+            lo.location = (fx - sx * 0.6, sy, 2.7); lo.rotation_euler = (0, math.radians(-sx * 35), 0)
+            lo.visible_camera = False
+        else:
+            emissive_plane("ShopGlow", (fx - sx * 0.01, sy, 1.5), (shop_w, 1.7 if LOOK2 else 2.4), (1.0, 0.55, 0.25), 0.07 if LOOK2 else 0.25, sx)
         emissive_plane("ShopSign", (fx - sx * 0.03, sy, 3.4), (shop_w * random.uniform(0.6, 1.0), 0.7),
-                       random.choice(SIGN_COLORS), random.uniform(6, 14) * (0.25 if LOOK2 else 1.0), sx)
+                       random.choice(SIGN_COLORS), random.uniform(6, 14) * (0.12 if LOOK3 else 0.25 if LOOK2 else 1.0), sx)
         y += w + random.uniform(4, 12)
 
 # distant city lights -> bokeh in DOF shots
@@ -336,7 +389,7 @@ for _ in range(int(arg("--bokeh-count", "160"))):
     col = random.choice(SIGN_COLORS + [(1.0, 0.8, 0.55)] * 6 + [(0.9, 0.95, 1.0)] * 4)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=random.uniform(0.12, 0.3), location=(xx, yy, zz), segments=8, ring_count=6)
     o = bpy.context.active_object
-    o.data.materials.append(emit_mat(col, random.uniform(15, 45)))
+    o.data.materials.append(emit_mat(col, random.uniform(15, 45) * (0.6 if LOOK3 else 1.0)))
     o.visible_shadow = False
 # traffic signals ahead (red/green pairs) like the junctions in the clip
 for yy, c in ((70, (1, 0.08, 0.05)), (140, (0.1, 1, 0.35)), (210, (1, 0.08, 0.05))):
