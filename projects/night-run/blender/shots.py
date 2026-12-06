@@ -1,0 +1,291 @@
+"""NIGHT RUN — animated CGI shots. Run AFTER build_scene.py in the same Blender session:
+
+blender -b --factory-startup -P build_scene.py -P shots.py -- \
+    --mercedes M.blend --kodiaq K.blend --no-render --no-fog --shot 03 [--preview|--final] [--frames a-b]
+
+Shots (edit timeline @24 fps, see artifacts/edit_plan.md):
+  02 Transition Out   117 f  mirror / door close-up, wet road streaming
+  03 Near-miss        232 f  A ahead-looking-back -> C overhead -> B kerb-level through the gap
+  04 Overtake         116 f  Mercedes accelerates away, Kodiaq drops back
+  05 Rear Tracking    116 f  tail lights, low rear 3/4
+  07 Final Drive      116 f  hood POV with the star
+Car motion is physically consistent: positions integrate speed profiles, heading follows the
+path tangent, body pitch/roll follow longitudinal/lateral acceleration, wheels spin at v/r.
+"""
+import bpy, math, os, sys
+from mathutils import Vector, Euler
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+A = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
+SHOT = A("--shot", "03")
+FINAL = "--final" in argv
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+scn = bpy.context.scene
+FPS = 24
+scn.render.fps = FPS
+
+MERC = bpy.data.objects["Mercedes_W203_C220_Owner"]
+KOD = bpy.data.objects["Skoda_Kodiaq_Mk2"]
+# build_scene placed the cars at these authored positions; recover each prepared root's own offset
+MERC_BASE = MERC.location - Vector((-3.34, 0.0, 0.0))
+KOD_BASE = KOD.location - Vector((-1.15, 1.6, 0.0))
+
+for o in [MERC, KOD] + [o for o in bpy.data.objects if o.name.startswith(("Wheel_", "KWheel_"))]:
+    o.animation_data_clear()
+for o in [o for o in bpy.data.objects if o.type == "CAMERA"]:
+    bpy.data.objects.remove(o, do_unlink=True)
+scn.timeline_markers.clear()
+
+kmh = lambda v: v / 3.6
+smooth = lambda x: 0.0 if x <= 0 else 1.0 if x >= 1 else x * x * (3 - 2 * x)
+
+
+def ramp(t, t0, t1, a, b):
+    return a + (b - a) * smooth((t - t0) / (t1 - t0))
+
+
+# ---------------------------------------------------------------- vehicle animation
+def animate_car(root, base, wheels, radius, n, y0, speed_fn, x_fn, sign_fn):
+    """speed_fn(t)->m/s, x_fn(t)->lateral x. Keys every frame (+ one before/after for motion blur)."""
+    dt = 1.0 / FPS
+    y, dist = y0, 0.0
+    prev_v = speed_fn(0)
+    samples = {}
+    # integrate from frame 0 (one frame of pre-roll for motion blur)
+    for f in range(0, n + 2):
+        t = (f - 1) * dt
+        v = speed_fn(t)
+        if f > 0:
+            y += 0.5 * (v + prev_v) * dt
+            dist += 0.5 * (v + prev_v) * dt
+        x = x_fn(t)
+        samples[f] = (t, x, y, v, dist)
+        prev_v = v
+    for f, (t, x, y, v, dist) in samples.items():
+        # heading from lateral slope, pitch from accel, roll from lateral accel
+        dx = (x_fn(t + 0.05) - x_fn(t - 0.05)) / 0.1
+        yaw = -math.atan2(dx, max(v, 0.1))
+        acc = (speed_fn(t + 0.05) - speed_fn(t - 0.05)) / 0.1
+        ddx = (x_fn(t + 0.05) - 2 * x_fn(t) + x_fn(t - 0.05)) / 0.0025
+        pitch = max(-0.012, min(0.012, acc * 0.004))          # squat under throttle (rad)
+        roll = max(-0.012, min(0.012, ddx * 0.006))           # lean away from the turn
+        root.location = base + Vector((x, y, 0))
+        root.rotation_euler = Euler((pitch, roll, root.rotation_euler.z if f else root.rotation_euler.z), "XYZ")
+        root.rotation_euler.z = BASE_ROT[root.name] + yaw
+        root.keyframe_insert("location", frame=f)
+        root.keyframe_insert("rotation_euler", frame=f)
+        for w in wheels:
+            w.rotation_euler.x = sign_fn(w) * dist / radius
+            w.keyframe_insert("rotation_euler", index=0, frame=f)
+    for o in [root] + wheels:
+        if o.animation_data and o.animation_data.action:
+            for fc in o.animation_data.action.fcurves:
+                for k in fc.keyframe_points:
+                    k.interpolation = "LINEAR"
+    return samples
+
+
+BASE_ROT = {MERC.name: MERC.rotation_euler.z, KOD.name: KOD.rotation_euler.z}
+merc_wheels = [o for o in bpy.data.objects if o.name.startswith("Wheel_")]
+kod_wheels = [o for o in bpy.data.objects if o.name.startswith("KWheel_")]
+merc_sign = lambda w: 1.0 if abs(math.sin(w.rotation_euler.z / 2)) < 0.5 else -1.0   # local z 0 vs pi
+kod_sign = lambda w: -1.0
+
+
+def merc_pos(samples, f):
+    t, x, y, v, d = samples[f]
+    return Vector((x, y, 0))
+
+
+# ---------------------------------------------------------------- camera helpers
+def make_cam(name, lens, fstop=None):
+    cd = bpy.data.cameras.new(name)
+    cd.lens = lens
+    cd.sensor_width = 36
+    cd.sensor_fit = "HORIZONTAL"
+    cd.clip_start = 0.05
+    c = bpy.data.objects.new(name, cd)
+    scn.collection.objects.link(c)
+    tgt = bpy.data.objects.new(name + "_TGT", None)
+    scn.collection.objects.link(tgt)
+    con = c.constraints.new("TRACK_TO")
+    con.target = tgt
+    con.track_axis = "TRACK_NEGATIVE_Z"
+    con.up_axis = "UP_Y"
+    if fstop:
+        cd.dof.use_dof = True
+        cd.dof.aperture_fstop = fstop
+        cd.dof.focus_object = tgt
+    return c, tgt
+
+
+def handheld(t, amp=0.012, seed=0.0):
+    s = seed
+    return Vector((amp * (math.sin(1.7 * t + s) + 0.5 * math.sin(4.3 * t + 2 * s)),
+                   amp * 0.4 * math.sin(2.1 * t + 3 * s),
+                   amp * (math.sin(2.9 * t + 5 * s) + 0.4 * math.sin(7.1 * t + s))))
+
+
+def key_cam(c, tgt, f, pos, look, roll_fix=None):
+    c.location = pos
+    tgt.location = look
+    c.keyframe_insert("location", frame=f)
+    tgt.keyframe_insert("location", frame=f)
+
+
+def bind(cam, start):
+    m = scn.timeline_markers.new(cam.name, frame=start)
+    m.camera = cam
+
+
+# ---------------------------------------------------------------- shots
+def shot_02():
+    n = 117
+    ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, -120,
+                     lambda t: kmh(80), lambda t: -2.6, merc_sign)
+    animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, -60, lambda t: kmh(62), lambda t: -1.15, kod_sign)
+    c, tg = make_cam("CAM_02_Mirror", 32, 2.0)
+    for f in range(0, n + 2):
+        t, x, y, v, d = ms[f]
+        p = merc_pos(ms, f)
+        off = Vector((-1.32, ramp(t, 0, 4.9, 1.35, 0.95), 1.04)) + handheld(t, 0.006, 1.0)
+        key_cam(c, tg, f, p + MERC_BASE.xyz * 0 + off, p + Vector((-0.97, -2.6, 0.78)))
+    bind(c, 1)
+    return n
+
+
+def shot_03():
+    n = 232
+    kv, mv = kmh(62), kmh(74)
+    ky0 = -150.0
+    my0 = ky0 - 19.7
+    # Mercedes: from behind-left, moves to the kerb, threads the gap, eases back out
+    mx = lambda t: ramp(t, 1.8, 4.2, -2.35, -3.34) if t < 7.4 else ramp(t, 7.4, 9.6, -3.34, -2.6)
+    ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, my0, lambda t: mv, mx, merc_sign)
+    ks = animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, ky0, lambda t: kv, lambda t: -1.15, kod_sign)
+    cA, tA = make_cam("CAM_03A_Squeeze", 35, 2.0)
+    cC, tC = make_cam("CAM_03C_Overhead", 35)
+    cB, tB = make_cam("CAM_03B_ThroughTheGap", 24, 4.0)
+    for f in range(0, n + 2):
+        t = ms[f][0]
+        m = merc_pos(ms, f)
+        k = Vector((ks[f][1], ks[f][2], 0))
+        # A: ahead of both, looking back; slow push-in; focus on the Mercedes
+        key_cam(cA, tA, f, Vector((-2.3, k.y + ramp(t, 0, 4.9, 11.0, 9.0), 0.55)) + handheld(t, 0.01, 2.0),
+                Vector((m.x + 0.2, m.y + 1.5, 0.78)))
+        # C: drone overhead, centred on the gap
+        mid = (m + k) / 2
+        key_cam(cC, tC, f, Vector((-2.3, mid.y + 0.5, 13.0)), Vector((-2.3, mid.y + 0.5 + 0.001, 0.0)))
+        # B: kerb-level chase behind the Mercedes, looking up the gap
+        key_cam(cB, tB, f, Vector((-4.05, m.y - 7.0, 0.34)) + handheld(t, 0.008, 3.0),
+                Vector((-2.4, m.y + 3.5, 0.8)))
+    cC.constraints.clear()
+    cC.rotation_euler = (0, 0, math.pi / 2)
+    bind(cA, 1); bind(cC, 117); bind(cB, 175)
+    return n
+
+
+def shot_04():
+    n = 116
+    mv = lambda t: kmh(ramp(t, 0.3, 4.0, 74, 98))
+    ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, -100, mv,
+                     lambda t: ramp(t, 0.5, 3.5, -2.6, -2.25), merc_sign)
+    animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, -100 - 7.0, lambda t: kmh(62), lambda t: -1.15, kod_sign)
+    c, tg = make_cam("CAM_04_Overtake", 28, 2.8)
+    for f in range(0, n + 2):
+        t = ms[f][0]
+        m = merc_pos(ms, f)
+        off = Vector((ramp(t, 0, 4.8, -3.6, -2.0), ramp(t, 0, 4.8, 5.6, 7.2), ramp(t, 0, 4.8, 0.55, 0.75)))
+        key_cam(c, tg, f, m + off + handheld(t, 0.012, 4.0), m + Vector((0.1, 0.4, 0.7)))
+    bind(c, 1)
+    return n
+
+
+def shot_05():
+    n = 116
+    ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, -110, lambda t: kmh(95),
+                     lambda t: -2.25 + 0.25 * math.sin(t * 0.9), merc_sign)
+    animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, -110 - 26.0, lambda t: kmh(78), lambda t: -1.15, kod_sign)
+    c, tg = make_cam("CAM_05_RearTracking", 30, 2.8)
+    for f in range(0, n + 2):
+        t = ms[f][0]
+        m = merc_pos(ms, f)
+        off = Vector((ramp(t, 0, 4.8, 1.7, 0.9), ramp(t, 0, 4.8, -6.4, -5.2), ramp(t, 0, 4.8, 0.5, 0.8)))
+        key_cam(c, tg, f, m + off + handheld(t, 0.012, 5.0), m + Vector((0.0, 0.2, 0.75)))
+    bind(c, 1)
+    return n
+
+
+def shot_07():
+    n = 116
+    ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, -90, lambda t: kmh(90), lambda t: -2.25, merc_sign)
+    animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, -150, lambda t: kmh(62), lambda t: -1.15, kod_sign)
+    c, tg = make_cam("CAM_07_HoodPOV", 22, None)
+    for f in range(0, n + 2):
+        t = ms[f][0]
+        m = merc_pos(ms, f)
+        key_cam(c, tg, f, m + Vector((0.0, 0.15, 1.2)) + handheld(t, 0.004, 6.0), m + Vector((0.0, 20.0, 0.55)))
+    # camera rides with the body's pitch/roll
+    c.parent = None
+    bind(c, 1)
+    return n
+
+
+N = {"02": shot_02, "03": shot_03, "04": shot_04, "05": shot_05, "07": shot_07}[SHOT]()
+
+# ---------------------------------------------------------------- render settings
+r = scn.render
+r.resolution_x, r.resolution_y = (3840, 2160) if FINAL else (1920, 1080)
+r.resolution_percentage = int(A("--res-scale", "100" if FINAL else "50"))
+scn.cycles.samples = int(A("--samples", "256" if FINAL else "20"))
+scn.cycles.use_denoising = True
+scn.cycles.denoiser = "OPENIMAGEDENOISE"
+scn.cycles.max_bounces = 6 if FINAL else 4
+scn.cycles.glossy_bounces = 4 if FINAL else 3
+scn.cycles.transmission_bounces = 8 if FINAL else 6
+scn.cycles.sample_clamp_indirect = 8.0
+scn.cycles.caustics_reflective = False
+scn.cycles.caustics_refractive = False
+r.use_persistent_data = True
+r.use_motion_blur = True
+r.motion_blur_shutter = 0.5
+scn.frame_start, scn.frame_end = 1, N
+if A("--frames"):
+    a, b = A("--frames").split("-")
+    scn.frame_start, scn.frame_end = int(a), int(b)
+scn.camera = scn.timeline_markers[0].camera if scn.timeline_markers else None
+
+# atmospheric haze from the mist pass (replaces volumetric fog for speed; final may use --fog)
+vl = scn.view_layers[0]
+vl.use_pass_mist = True
+scn.world.mist_settings.start = 6
+scn.world.mist_settings.depth = 140
+scn.world.mist_settings.falloff = "QUADRATIC"
+scn.use_nodes = True
+nt = scn.node_tree
+for nd in list(nt.nodes):
+    nt.nodes.remove(nd)
+rl = nt.nodes.new("CompositorNodeRLayers")
+mix = nt.nodes.new("CompositorNodeMixRGB")
+mix.blend_type = "SCREEN"
+haze = nt.nodes.new("CompositorNodeRGB")
+haze.outputs[0].default_value = (0.055, 0.06, 0.07, 1)
+mul = nt.nodes.new("CompositorNodeMath")
+mul.operation = "MULTIPLY"
+mul.inputs[1].default_value = float(A("--haze", "0.85"))
+comp = nt.nodes.new("CompositorNodeComposite")
+nt.links.new(rl.outputs["Mist"], mul.inputs[0])
+nt.links.new(mul.outputs[0], mix.inputs[0])
+nt.links.new(rl.outputs["Image"], mix.inputs[1])
+nt.links.new(haze.outputs[0], mix.inputs[2])
+nt.links.new(mix.outputs[0], comp.inputs["Image"])
+
+out_dir = os.path.join(ROOT, "renders", "final_4k" if FINAL else "preview", f"shot_{SHOT}")
+os.makedirs(out_dir, exist_ok=True)
+r.filepath = os.path.join(out_dir, "f_")
+r.image_settings.file_format = "PNG"
+r.image_settings.color_depth = "8"
+if "--save-only" in argv or "--save-blend" in argv:
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blender", f"night_run_shot_{SHOT}.blend"))
+if "--save-only" not in argv:
+    bpy.ops.render.render(animation=True)

@@ -64,4 +64,37 @@ root.location = (-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z); bpy.context.vie
 mn, mx = bb(ms)
 hmn, hmx = bb(heads)
 print("FINAL_BBOX", [round(v,3) for v in mn], [round(v,3) for v in mx], "head_y", round((hmn.y+hmx.y)/2,2))
+# ---- split the 4-in-1 wheel meshes (rims, tyres, sidewall text, discs) into per-wheel objects on spin empties
+import bmesh
+wheelsets = []
+for o in [o for o in bpy.data.objects if o.type == "MESH"]:
+    a, b = bb([o]); e = b - a
+    if 1.5 < e.x < 2.1 and 2.6 < e.y < 3.7 and b.z < 0.85:
+        wheelsets.append(o)
+a, b = bb(wheelsets); cy = (a.y + b.y) / 2
+hubs = {}
+for o in wheelsets:
+    for sxn, sx in (("L", -1), ("R", 1)):
+        for syn, sy in (("F", 1), ("R", -1)):
+            c = o.copy(); c.data = o.data.copy(); bpy.context.scene.collection.objects.link(c)
+            bm_ = bmesh.new(); bm_.from_mesh(c.data)
+            mw = o.matrix_world
+            kill_v = [v for v in bm_.verts if not ((mw @ v.co).x * sx > 0 and ((mw @ v.co).y - cy) * sy > 0)]
+            bmesh.ops.delete(bm_, geom=kill_v, context="VERTS"); bm_.to_mesh(c.data); bm_.free()
+            if len(c.data.vertices) == 0:
+                bpy.data.objects.remove(c, do_unlink=True); continue
+            hubs.setdefault(syn + sxn, []).append(c)
+    bpy.data.objects.remove(o, do_unlink=True)
+bpy.context.view_layer.update()
+def vbb(objs):
+    pts = [o.matrix_world @ v.co for o in objs for v in o.data.vertices]
+    return Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])
+for k, objs in hubs.items():
+    a, b = vbb(objs); ctr = (a + b) / 2
+    e = bpy.data.objects.new("KWheel_" + k, None); bpy.context.scene.collection.objects.link(e)
+    e.location = ctr; e.parent = root; e.matrix_parent_inverse = root.matrix_world.inverted()
+    bpy.context.view_layer.update()
+    for c in objs:
+        w = c.matrix_world.copy(); c.parent = e; c.matrix_world = w
+    print("WHEEL", k, [round(v, 3) for v in ctr], len(objs), "radius", round((b.z - a.z) / 2, 3))
 bpy.ops.wm.save_as_mainfile(filepath=A("--out"))

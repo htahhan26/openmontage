@@ -74,8 +74,8 @@ def road_material():
     noise.inputs["Roughness"].default_value = 0.6
     l.new(tc.outputs["Object"], noise.inputs["Vector"])
     ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.42
-    ramp.color_ramp.elements[1].position = 0.52
+    ramp.color_ramp.elements[0].position = 0.50
+    ramp.color_ramp.elements[1].position = 0.60
     l.new(noise.outputs["Fac"], ramp.inputs[0])
     # wet darkening of albedo
     dark = n.new("ShaderNodeMixRGB")
@@ -85,12 +85,12 @@ def road_material():
     l.new(diff.outputs[0], dark.inputs[1])
     l.new(dark.outputs[0], b.inputs["Base Color"])
     # roughness: damp everywhere (x0.45), mirror-like in puddles (0.03)
-    damp = n.new("ShaderNodeMath"); damp.operation = "MULTIPLY"; damp.inputs[1].default_value = 0.45
+    damp = n.new("ShaderNodeMath"); damp.operation = "MULTIPLY"; damp.inputs[1].default_value = 0.72
     l.new(rough.outputs[0], damp.inputs[0])
     mixr = n.new("ShaderNodeMix"); mixr.data_type = "FLOAT"
     l.new(ramp.outputs[0], mixr.inputs["Factor"])
     l.new(damp.outputs[0], mixr.inputs["A"])
-    mixr.inputs["B"].default_value = 0.03
+    mixr.inputs["B"].default_value = 0.06
     l.new(mixr.outputs["Result"], b.inputs["Roughness"])
     # normals flattened inside puddles
     nm = n.new("ShaderNodeNormalMap")
@@ -293,7 +293,7 @@ for sx in (-1, 1):
         # ground-floor shopfront glow + illuminated sign (green/red/blue/white neon, as in the POV clip)
         shop_w = min(w - 2, random.uniform(5, 12))
         sy = y + random.uniform(1, max(1.2, w - shop_w - 1)) + shop_w / 2
-        emissive_plane("ShopGlow", (fx - sx * 0.01, sy, 1.5), (shop_w, 2.4), (1.0, 0.6, 0.3), 0.7, sx)
+        emissive_plane("ShopGlow", (fx - sx * 0.01, sy, 1.5), (shop_w, 2.4), (1.0, 0.55, 0.25), 0.25, sx)
         emissive_plane("ShopSign", (fx - sx * 0.03, sy, 3.4), (shop_w * random.uniform(0.6, 1.0), 0.7),
                        random.choice(SIGN_COLORS), random.uniform(6, 14), sx)
         y += w + random.uniform(4, 12)
@@ -315,6 +315,7 @@ for yy, c in ((70, (1, 0.08, 0.05)), (140, (0.1, 1, 0.35)), (210, (1, 0.08, 0.05
         o = bpy.context.active_object; o.data.materials.append(emit_mat(c, 60)); o.visible_shadow = False
 
 # ---------------------------------------------------------------- volumetric fog
+USE_FOG = "--no-fog" not in argv
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 14))
 fog = bpy.context.active_object
 fog.name = "FogVolume"
@@ -327,6 +328,8 @@ vs.inputs["Density"].default_value = float(arg("--fog", "0.005"))
 vs.inputs["Anisotropy"].default_value = 0.55
 l.new(vs.outputs[0], n["Material Output"].inputs["Volume"])
 fog.data.materials.append(fm)
+if not USE_FOG:
+    bpy.data.objects.remove(fog, do_unlink=True)
 
 # ---------------------------------------------------------------- world HDRI (reflections only, dim)
 w = bpy.data.worlds.new("NightWorld")
@@ -545,7 +548,7 @@ scn.frame_set(1)
 
 os.makedirs(OUT, exist_ok=True)
 tag = arg("--tag", "env")
-for c in (camA, camB, camC):
+for c in (() if "--no-render" in argv else (camA, camB, camC)):
     key = c.name.split("_")[1]
     if CAMS != "ALL" and key not in CAMS:
         continue
