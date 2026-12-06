@@ -275,7 +275,7 @@ fm, n, l = mat("M_Fog")
 n.remove(n["Principled BSDF"])
 vs = n.new("ShaderNodeVolumePrincipled")
 vs.inputs["Color"].default_value = (0.78, 0.82, 0.85, 1)
-vs.inputs["Density"].default_value = float(arg("--fog", "0.022"))
+vs.inputs["Density"].default_value = float(arg("--fog", "0.005"))
 vs.inputs["Anisotropy"].default_value = 0.55
 l.new(vs.outputs[0], n["Material Output"].inputs["Volume"])
 fog.data.materials.append(fm)
@@ -288,7 +288,7 @@ wn, wlk = w.node_tree.nodes, w.node_tree.links
 env = wn.new("ShaderNodeTexEnvironment")
 env.image = bpy.data.images.load(os.path.join(ASSETS, "hdri", arg("--hdri", "street_lamp_4k.hdr")))
 bg = wn["Background"]
-bg.inputs["Strength"].default_value = float(arg("--hdri-strength", "0.12"))
+bg.inputs["Strength"].default_value = float(arg("--hdri-strength", "0.2"))
 wlk.new(env.outputs[0], bg.inputs[0])
 
 # ---------------------------------------------------------------- cars
@@ -378,12 +378,13 @@ AIM_FWD = (math.radians(86), 0, math.radians(180))   # spot pointing +Y, slightl
 AIM_BACK = (math.radians(90), 0, 0)                   # spot pointing -Y
 HALOGEN = (1.0, 0.80, 0.55)
 LED = (0.90, 0.95, 1.0)
-# ---- THE MOMENT: owner's Mercedes, speeding, threads the gap between the white Kodiaq and the
-# right-hand curb. Same direction (+Y). Gaps: Merc body -> curb ≈ 0.30 m, Merc -> Kodiaq ≈ 0.40 m.
+# ---- THE MOMENT (matches the owner's POV clip at ~4 s): the Mercedes, speeding, passes the white
+# Kodiaq on its LEFT, hugging the left kerb. Same direction (+Y).
+# Gaps: Merc body -> left kerb ≈ 0.30 m, Merc -> Kodiaq ≈ 0.40 m.
 FPS = 24
 MERC_KMH, KOD_KMH = float(arg("--merc-kmh", "85")), float(arg("--kod-kmh", "55"))
-MX, MY = 3.34, 0.0
-KX, KY = float(arg("--kodiaq-x", "1.15")), float(arg("--kodiaq-y", "1.6"))
+MX, MY = -3.34, 0.0
+KX, KY = float(arg("--kodiaq-x", "-1.15")), float(arg("--kodiaq-y", "1.6"))
 scn.render.fps = FPS
 scn.frame_set(1)
 
@@ -441,9 +442,9 @@ if KODIAQ:
     bpy.context.view_layer.update()
     drive(kod_root, KOD_KMH)
 
-# ---------------------------------------------------------------- cameras (9:16), all tracking with the Mercedes
-scn.render.resolution_x = 1080
-scn.render.resolution_y = 1920
+# ---------------------------------------------------------------- cameras (16:9), all tracking with the Mercedes
+scn.render.resolution_x = 1920
+scn.render.resolution_y = 1080
 scn.render.resolution_percentage = RES
 
 
@@ -457,6 +458,8 @@ def camera(name, loc, look, lens, fstop=None, focus=None):
     c.location = loc
     d = Vector(look) - Vector(loc)
     c.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+    if d.normalized().z < -0.99:             # straight-down drone: road runs left->right in a 16:9 frame
+        c.rotation_euler = (0, 0, math.pi / 2)
     if fstop:
         cd.dof.use_dof = True
         cd.dof.aperture_fstop = fstop
@@ -467,12 +470,12 @@ def camera(name, loc, look, lens, fstop=None, focus=None):
     return c
 
 
-# A — The Squeeze: low, ahead of both cars, looking back; Kodiaq left, curb right, Mercedes nosing through the gap
-camA = camera("CAM_A_TheSqueeze", (2.6, 9.0, 0.5), (2.6, 0.0, 0.78), 40, 2.8, 6.8)
-# B — Through the Gap: curb-level, behind and right of the Mercedes, looking up the gap
-camB = camera("CAM_B_ThroughTheGap", (4.05, -7.2, 0.32), (2.5, 3.0, 0.8), 24, 4.0, 5.2)
+# A — The Squeeze: low, ahead of both cars, looking back; Mercedes threading between kerb and Kodiaq
+camA = camera("CAM_A_TheSqueeze", (-2.3, 10.5, 0.55), (-2.3, 0.0, 0.8), 35, 2.8, 8.2)
+# B — Through the Gap: kerb-level, behind the Mercedes, looking up the gap
+camB = camera("CAM_B_ThroughTheGap", (-4.05, -7.5, 0.34), (-2.4, 3.0, 0.8), 24, 4.0, 5.4)
 # C — Overhead: drone straight down, tracking; shows how tight the gaps really are
-camC = camera("CAM_C_Overhead", (2.5, 0.8, 13.0), (2.5, 0.81, 0.0), 50, None, None)
+camC = camera("CAM_C_Overhead", (-2.3, 0.8, 13.0), (-2.3, 0.8, 0.0), 35, None, None)
 
 # ---------------------------------------------------------------- render settings
 scn.render.engine = "CYCLES"
