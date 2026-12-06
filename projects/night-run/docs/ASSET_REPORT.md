@@ -121,3 +121,20 @@ Trademarks: Mercedes-Benz and Škoda badges appear as part of real vehicles you 
 - **Final animation:** 1080×1920, 24/30 fps, Cycles GPU with **≥8 GB VRAM (RTX 3070 or better)**. Each 5-second shot is 120–150 frames at roughly 20–60 s per frame on a GPU, about 1–2 hours per shot. CPU-only is not viable for finals.
 - **Colour pipeline:** AgX, Medium-High Contrast. Grade in comp to match the iPhone night footage (lifted blacks, cool highlights, starburst glare on point lights to match the lens diffraction in clip 08).
 - **Disk:** about 1 GB of source assets. About 25 MB per frame for EXR multilayer finals.
+
+---
+
+## 7. UPDATE — post-download inspection (2026-12-06)
+
+Token fixed; all three models downloaded to `assets/models/raw/` and inspected in Blender (clay renders).
+
+| Model | Result |
+|-------|--------|
+| Merc_TV W203 `e5e0bac7` | **FAILED QC.** No wheels, no working textures (all white), 356 loose parts. Material names (`etk800`, `bastion_*`, `w203yar_*`) prove it is a **BeamNG.drive mod export**. The CC BY label is not valid, so it can't be used commercially. |
+| Merc_TV W203 2007 `84d44702` | **FAILED QC.** No wheels, untextured. Material names (`midsize`, `Mat_emperor`) point to a **GTA mod rip**. Same licence problem. |
+| geyges Kodiaq 2024 `f1406fdb` | **PASSED visual QC.** Configurator-grade body, lights, wheels, interior and PBR. *Provenance caveat:* material names carry VW Group PR codes (e.g. `YDD 8A4`, `K31`), which suggests the data came from an official configurator. Fine for testing; there is moderate risk for paid campaigns. |
+
+**Conclusion:** there is no legitimately licensed, production-quality free W203. A paid model is needed. Options:
+1. **Hum3D "Mercedes-Benz C-class W203 sedan"** (the model whose rip we rejected). Commercial royalty-free, car-commercial quality. **Recommended.**
+2. **3dcadbrowser C-class Sedan 2005**: royalty-free, native .blend, 640k polys, no UVs. Paint is procedural, so that's OK. Price shown after login.
+3. **RenderHub arkviz W203 2006**: $59, 26k polys. The licence is *editorial-use restricted*, so it's not ideal for monetised content.
