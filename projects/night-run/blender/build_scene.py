@@ -81,8 +81,8 @@ def road_material():
     noise.inputs["Roughness"].default_value = 0.6
     l.new(tc.outputs["Object"], noise.inputs["Vector"])
     ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.52 if LOOK2 else 0.50
-    ramp.color_ramp.elements[1].position = 0.66 if LOOK2 else 0.60
+    ramp.color_ramp.elements[0].position = (0.47 if LOOK3 else 0.52) if LOOK2 else 0.50
+    ramp.color_ramp.elements[1].position = (0.63 if LOOK3 else 0.66) if LOOK2 else 0.60
     l.new(noise.outputs["Fac"], ramp.inputs[0])
     # wet darkening of albedo
     dark = n.new("ShaderNodeMixRGB")
@@ -102,7 +102,7 @@ def road_material():
     else:
         l.new(dark.outputs[0], b.inputs["Base Color"])
     # roughness: damp everywhere (x0.45), mirror-like in puddles (0.03)
-    damp = n.new("ShaderNodeMath"); damp.operation = "MULTIPLY"; damp.inputs[1].default_value = 0.78 if LOOK2 else 0.72
+    damp = n.new("ShaderNodeMath"); damp.operation = "MULTIPLY"; damp.inputs[1].default_value = (0.66 if LOOK3 else 0.78) if LOOK2 else 0.72
     l.new(rough.outputs[0], damp.inputs[0])
     mixr = n.new("ShaderNodeMix"); mixr.data_type = "FLOAT"
     l.new(ramp.outputs[0], mixr.inputs["Factor"])
@@ -111,7 +111,7 @@ def road_material():
     if LOOK2:   # puddles are never glass: roughness varies 0.08-0.2 across each puddle
         pn = n.new("ShaderNodeTexNoise"); pn.inputs["Scale"].default_value = 2.5; pn.inputs["Detail"].default_value = 4
         l.new(tc.outputs["Object"], pn.inputs["Vector"])
-        pr = n.new("ShaderNodeMapRange"); pr.inputs["To Min"].default_value = 0.04; pr.inputs["To Max"].default_value = 0.13
+        pr = n.new("ShaderNodeMapRange"); pr.inputs["To Min"].default_value = 0.03 if LOOK3 else 0.04; pr.inputs["To Max"].default_value = 0.10 if LOOK3 else 0.13
         l.new(pn.outputs["Fac"], pr.inputs["Value"]); l.new(pr.outputs["Result"], mixr.inputs["B"])
     l.new(mixr.outputs["Result"], b.inputs["Roughness"])
     # normals flattened inside puddles
@@ -127,7 +127,7 @@ def road_material():
     if LOOK2:   # rain ripples / micro-relief over the whole surface so reflections break up
         rn = n.new("ShaderNodeTexNoise"); rn.inputs["Scale"].default_value = 45.0; rn.inputs["Detail"].default_value = 3
         l.new(tc.outputs["Object"], rn.inputs["Vector"])
-        bp = n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.03; bp.inputs["Distance"].default_value = 0.01
+        bp = n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.02 if LOOK3 else 0.03; bp.inputs["Distance"].default_value = 0.01
         l.new(rn.outputs["Fac"], bp.inputs["Height"]); l.new(nm.outputs[0], bp.inputs["Normal"])
         l.new(bp.outputs[0], b.inputs["Normal"])
     else:
