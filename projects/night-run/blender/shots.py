@@ -255,7 +255,7 @@ N = {"02": shot_02, "03": shot_03, "04": shot_04, "05": shot_05, "07": shot_07}[
 r = scn.render
 r.resolution_x, r.resolution_y = (3840, 2160) if FINAL else (1920, 1080)
 r.resolution_percentage = int(A("--res-scale", "100" if FINAL else "50"))
-scn.cycles.samples = int(A("--samples", "256" if FINAL else "20"))
+scn.cycles.samples = int(A("--samples", "128" if FINAL else "20"))
 scn.cycles.use_denoising = True
 scn.cycles.denoiser = "OPENIMAGEDENOISE"
 scn.cycles.max_bounces = 6 if FINAL else 4
@@ -298,6 +298,11 @@ nt.links.new(rl.outputs["Image"], mix.inputs[1])
 nt.links.new(haze.outputs[0], mix.inputs[2])
 nt.links.new(mix.outputs[0], comp.inputs["Image"])
 
+if "--gpu" in argv:   # RTX: Cycles OptiX on every available GPU
+    _p = bpy.context.preferences.addons["cycles"].preferences
+    _p.compute_device_type = "OPTIX"; _p.get_devices()
+    for _d in _p.devices: _d.use = True
+    scn.cycles.device = "GPU"
 out_dir = os.path.join(ROOT, "renders", "final_4k" if FINAL else "preview", f"shot_{SHOT}")
 os.makedirs(out_dir, exist_ok=True)
 r.filepath = os.path.join(out_dir, "f_")

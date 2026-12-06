@@ -2,7 +2,7 @@
 python3 audio/mix.py  ->  renders/preview/night_run_mix.wav  (48 kHz stereo)
 Timeline follows artifacts/edit_plan.md. The song excerpt is 106.742 -> 147.958 s (17 bars) plus a 1 s tail fade.
 """
-import os, subprocess
+import os, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = lambda *p: os.path.join(ROOT, "assets", *p)
@@ -77,7 +77,7 @@ def build(out):
 
 
 if __name__ == "__main__":
-    out = os.path.join(ROOT, "renders", "preview", "night_run_mix.wav")
+    out = os.path.join(ROOT, "renders", "final_4k" if "--final" in sys.argv else "preview", "night_run_mix.wav")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     build(out)
     print("mix ->", out)

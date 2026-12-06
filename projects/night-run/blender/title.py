@@ -104,6 +104,11 @@ scn.use_nodes = True; ct = scn.node_tree
 rln = ct.nodes.new("CompositorNodeRLayers"); gl = ct.nodes.new("CompositorNodeGlare")
 gl.glare_type = "FOG_GLOW"; gl.quality = "HIGH"; gl.threshold = 1.6; gl.size = 6; gl.mix = -0.6
 ct.links.new(rln.outputs[0], gl.inputs[0]); ct.links.new(gl.outputs[0], ct.nodes["Composite"].inputs[0])
+if "--gpu" in argv:   # RTX: Cycles OptiX on every available GPU
+    _p = bpy.context.preferences.addons["cycles"].preferences
+    _p.compute_device_type = "OPTIX"; _p.get_devices()
+    for _d in _p.devices: _d.use = True
+    scn.cycles.device = "GPU"
 if A("--frames"):
     a, b = A("--frames").split("-"); scn.frame_start, scn.frame_end = int(a), int(b)
 od = os.path.join(ROOT, "renders", "final_4k" if FINAL else "preview", "shot_08")
