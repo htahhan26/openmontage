@@ -355,10 +355,10 @@ def shot_OT():
         drizzle(MERC, n)
     ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, my0, lambda t: kv + rel(t), lambda t: MX, merc_sign)
     ks = animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, ky0, lambda t: kv, lambda t: KX, kod_sign, KAX)
-    cA, tA = make_cam("CAM_OT_A_MirrorReveal", 32, 4.0)
+    cA, tA = make_cam("CAM_OT_A_MirrorReveal", 32, 8.0)   # deep focus: starts 23 cm from the glass
     cB, tB = make_cam("CAM_OT_B_FrontHero", 40, 2.8)
     cC, tC = make_cam("CAM_OT_C_HighRear", 30, 5.6)
-    cD, tD = make_cam("CAM_OT_D_MirrorReturn", 35, 2.8)
+    cD, tD = make_cam("CAM_OT_D_MirrorReturn", 35, 11.0)  # deep focus on the curved glass
     foc = {}
     for c in (cA, cB, cC, cD):
         e = bpy.data.objects.new(c.name + "_FOCUS", None)
