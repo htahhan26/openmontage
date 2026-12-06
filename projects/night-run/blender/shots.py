@@ -337,25 +337,25 @@ def shot_OT():
     Divided road, both cars in the same direction, no lane change: Kodiaq right lane, Mercedes left lane.
     Story, in order: approach from behind -> alongside -> side by side ~2 s -> eases ahead -> Kodiaq left behind.
       A  f1-87    mirror reveal: tight on the Mercedes' left door-mirror glass (where the real POV pushed in),
-                  gentle pull back to a rear 3/4 chase; the Mercedes closes on the Kodiaq ahead in the right lane
-      B  f88-175  front 3/4 hero tracking shot: side by side, then the Mercedes slowly draws ahead
-      C  f176-218 elevated chase behind both: the Mercedes completes the pass, the Kodiaq stays close behind
+                  pull back round the car to a chase near the centre line; the Mercedes closes on the Kodiaq
+      B  f88-175  ahead of both, between the lanes: the two cars abreast, then the Mercedes slowly draws ahead
+      C  f176-218 close rear 3/4 chase: the Mercedes completes the pass, the Kodiaq stays close behind, in frame
       D  f219-247 slow push onto the same door-mirror glass -> back into the real cabin
-    Speeds: Kodiaq 50 km/h constant; Mercedes 55-58 km/h, max longitudinal accel 0.8 m/s^2.
+    Speeds: Kodiaq 50 km/h constant; Mercedes 52-57 km/h, max longitudinal accel 1.3 m/s^2 (0.13 g).
     """
     n = 247
     kv = kmh(50)
-    # Mercedes speed over the Kodiaq (m/s). Measured result (nose to nose): -10.2 m at the start, side by side
-    # (within 1.5 m) 4.7-6.75 s, fully clear at 8.3 s, 3.1 m bumper gap at the end; max relative accel 0.8 m/s^2
+    # Mercedes speed over the Kodiaq (m/s). Designed (nose to nose): -7.5 m at the start and closing on screen,
+    # within 1 m of each other 4.6-6.8 s (side by side), fully clear at 8.7 s, Kodiaq 2.1 m behind at the end
     def rel(t):
         if t < 5.0:
-            return 2.1 + (1.3 - 2.1) * smooth((t - 2.4) / 1.9)
-        if t < 7.6:
-            return 1.3 + (2.0 - 1.3) * smooth((t - 5.9) / 1.3)
-        return 2.0 + (1.35 - 2.0) * smooth((t - 8.3) / 1.4)
+            return 1.75 + (0.65 - 1.75) * smooth((t - 2.2) / 2.0)
+        if t < 8.2:
+            return 0.65 + (2.0 - 0.65) * smooth((t - 5.7) / 1.6)
+        return 2.0 + (1.05 - 2.0) * smooth((t - 8.4) / 1.3)
     ky0 = -120.0
-    my0 = ky0 - 10.176      # noses 10.2 m apart at the first frame, level at t ~5.8 s
-    MX, KX = -1.85, 1.95    # lane centres of the divided road (left / right), ~1.8 m between the bodies
+    my0 = ky0 - 7.476       # noses 7.5 m apart at the first frame
+    MX, KX = -1.45, 1.55    # both cars keep to the inside of their lanes (city overtake): 0.92 m between the bodies
     if "--spray" in argv:      # wet-road option only; the final film is dry (no spray, no rain)
         tyre_spray(MERC, merc_wheels, n, "M")
         tyre_spray(KOD, kod_wheels, n, "K")
@@ -363,9 +363,9 @@ def shot_OT():
         drizzle(MERC, n)
     ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, my0, lambda t: kv + rel(t), lambda t: MX, merc_sign)
     ks = animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, ky0, lambda t: kv, lambda t: KX, kod_sign, KAX)
-    cA, tA = make_cam("CAM_OT_A_MirrorReveal", 32, None)  # no DOF: phone-like deep focus, so the mirror image stays sharp
-    cB, tB = make_cam("CAM_OT_B_FrontHero", 40, 2.8)
-    cC, tC = make_cam("CAM_OT_C_HighRear", 50, 5.6)
+    cA, tA = make_cam("CAM_OT_A_MirrorReveal", 35, None)  # no DOF: phone-like deep focus, so the mirror image stays sharp
+    cB, tB = make_cam("CAM_OT_B_FrontHero", 35, 4.0)
+    cC, tC = make_cam("CAM_OT_C_RearChase", 35, 4.0)
     cD, tD = make_cam("CAM_OT_D_MirrorReturn", 35, None)  # no DOF (the reflection sits at the far objects' distance)
     foc = {}
     for c in (cA, cB, cC, cD):
@@ -379,27 +379,30 @@ def shot_OT():
     lerp = lambda a, b, u: a + (b - a) * u
     cl = lambda u: max(0.0, min(1.0, u))
     out2 = lambda u: 1 - (1 - cl(u)) ** 2     # gentle deceleration out of the mirror
+    bez = lambda p0, p1, p2, u: p0 * (1 - u) ** 2 + p1 * (2 * u * (1 - u)) + p2 * (u * u)
     for f in range(0, n + 2):
         t = ms[f][0]
         m = merc_pos(ms, f)
         mir = m + MIR
         hh = handheld(t, 0.003, 7.0)     # camera-car smoothness: almost locked off
-        # A: out of the mirror glass to a rear 3/4 chase, looking up the road at the Kodiaq
+        # A: out of the mirror glass, back along the left flank (clear of the body), then round behind the
+        #    Mercedes to a chase position near the centre line: both cars in frame, the gap visibly closing
         u = out2(t / 3.4)
-        key_cam(cA, tA, f, lerp(mir + close_pos, m + Vector((-1.55, -6.9, 1.25)), u) + hh * u,
-                lerp(mir + close_look, m + Vector((1.5, 7.5, 0.55)), u))
+        key_cam(cA, tA, f, bez(mir + close_pos, m + Vector((-1.7, -3.0, 1.30)), m + Vector((0.6, -8.2, 1.45)), u) + hh * u,
+                lerp(mir + close_look, m + Vector((1.6, 5.0, 0.6)), u))
         foc[cA].location = lerp(mir + GLASS, m + Vector((-0.6, 0.0, 0.7)), u)
-        # B: front 3/4, slow push from 7.6 m to 6.6 m ahead; the Kodiaq is beside, beyond the Mercedes
+        # B: ahead of both cars, between the lanes, low: the two noses abreast in one frame, the Mercedes
+        #    slowly drawing level and then ahead (the Kodiaq drifts back in frame)
         v = smooth((t - 3.6) / 3.7)
-        key_cam(cB, tB, f, m + Vector((lerp(-2.15, -1.85, v), lerp(7.6, 6.6, v), lerp(0.82, 0.74, v))) + hh,
-                m + Vector((0.55, 0.3, 0.62)))
-        foc[cB].location = m + Vector((-0.55, 1.6, 0.7))
-        # C: elevated chase from behind both cars (20 m back, 3.2 m up, 50 mm: natural, compressed perspective);
-        # the Mercedes completes the pass and leads, the Kodiaq stays close behind it in the right lane, in frame
+        key_cam(cB, tB, f, m + Vector((lerp(1.7, 1.45, v), lerp(8.6, 7.8, v), 0.85)) + hh,
+                m + Vector((1.35, -0.6, 0.6)))
+        foc[cB].location = m + Vector((0.4, 1.8, 0.7))
+        # C: close rear 3/4 chase just right of the centre line: the Mercedes completes the pass ahead-left,
+        #    the Kodiaq stays large and close in the right of frame
         w = smooth((t - 7.29) / 1.8)
-        key_cam(cC, tC, f, m + Vector((-0.4, lerp(-20.0, -18.6, w), lerp(3.2, 3.0, w))) + hh,
-                m + Vector((1.9, -3.0, 0.6)))
-        foc[cC].location = m + Vector((0.0, -1.0, 0.6))
+        key_cam(cC, tC, f, m + Vector((lerp(1.3, 1.1, w), lerp(-11.5, -10.5, w), 1.55)) + hh,
+                m + Vector((0.6, 0.5, 0.55)))
+        foc[cC].location = m + Vector((0.0, -1.5, 0.6))
         # D: 0.95 m -> 0.30 m behind the mirror glass, smooth, ~0.55 m/s
         d = smooth((t - 9.125) / 1.17)
         key_cam(cD, tD, f, mir + lerp(Vector((0.0, -0.95, 0.05)), close_pos, d), mir + close_look)
