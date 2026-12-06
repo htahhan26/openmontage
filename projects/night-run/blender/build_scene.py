@@ -21,6 +21,11 @@ def arg(name, default=None):
     return argv[argv.index(name) + 1] if name in argv else default
 
 
+# Look v2 (owner's notes on shot 04): broken-up natural wet reflections, dimmer and less geometric
+# shop/building light, same dark mood. Layout and random sequence are identical to v1.
+LOOK2 = "--look-v2" in argv
+
+
 MERC = arg("--mercedes")
 KODIAQ = arg("--kodiaq")
 CAMS = arg("--cam", "ALL")
@@ -74,8 +79,8 @@ def road_material():
     noise.inputs["Roughness"].default_value = 0.6
     l.new(tc.outputs["Object"], noise.inputs["Vector"])
     ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.50
-    ramp.color_ramp.elements[1].position = 0.60
+    ramp.color_ramp.elements[0].position = 0.52 if LOOK2 else 0.50
+    ramp.color_ramp.elements[1].position = 0.66 if LOOK2 else 0.60
     l.new(noise.outputs["Fac"], ramp.inputs[0])
     # wet darkening of albedo
     dark = n.new("ShaderNodeMixRGB")
@@ -85,12 +90,17 @@ def road_material():
     l.new(diff.outputs[0], dark.inputs[1])
     l.new(dark.outputs[0], b.inputs["Base Color"])
     # roughness: damp everywhere (x0.45), mirror-like in puddles (0.03)
-    damp = n.new("ShaderNodeMath"); damp.operation = "MULTIPLY"; damp.inputs[1].default_value = 0.72
+    damp = n.new("ShaderNodeMath"); damp.operation = "MULTIPLY"; damp.inputs[1].default_value = 0.78 if LOOK2 else 0.72
     l.new(rough.outputs[0], damp.inputs[0])
     mixr = n.new("ShaderNodeMix"); mixr.data_type = "FLOAT"
     l.new(ramp.outputs[0], mixr.inputs["Factor"])
     l.new(damp.outputs[0], mixr.inputs["A"])
     mixr.inputs["B"].default_value = 0.06
+    if LOOK2:   # puddles are never glass: roughness varies 0.08-0.2 across each puddle
+        pn = n.new("ShaderNodeTexNoise"); pn.inputs["Scale"].default_value = 2.5; pn.inputs["Detail"].default_value = 4
+        l.new(tc.outputs["Object"], pn.inputs["Vector"])
+        pr = n.new("ShaderNodeMapRange"); pr.inputs["To Min"].default_value = 0.04; pr.inputs["To Max"].default_value = 0.13
+        l.new(pn.outputs["Fac"], pr.inputs["Value"]); l.new(pr.outputs["Result"], mixr.inputs["B"])
     l.new(mixr.outputs["Result"], b.inputs["Roughness"])
     # normals flattened inside puddles
     nm = n.new("ShaderNodeNormalMap")
@@ -98,8 +108,15 @@ def road_material():
     inv = n.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1.0
     l.new(ramp.outputs[0], inv.inputs[1])
     l.new(inv.outputs[0], nm.inputs["Strength"])
-    l.new(nm.outputs[0], b.inputs["Normal"])
-    b.inputs["Specular IOR Level"].default_value = 0.6
+    if LOOK2:   # rain ripples / micro-relief over the whole surface so reflections break up
+        rn = n.new("ShaderNodeTexNoise"); rn.inputs["Scale"].default_value = 45.0; rn.inputs["Detail"].default_value = 3
+        l.new(tc.outputs["Object"], rn.inputs["Vector"])
+        bp = n.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.03; bp.inputs["Distance"].default_value = 0.01
+        l.new(rn.outputs["Fac"], bp.inputs["Height"]); l.new(nm.outputs[0], bp.inputs["Normal"])
+        l.new(bp.outputs[0], b.inputs["Normal"])
+    else:
+        l.new(nm.outputs[0], b.inputs["Normal"])
+    b.inputs["Specular IOR Level"].default_value = 0.5 if LOOK2 else 0.6
     return m
 
 
@@ -134,7 +151,18 @@ def stone_material():
     br.inputs["Color2"].default_value = (0.22, 0.19, 0.15, 1)
     br.inputs["Mortar"].default_value = (0.3, 0.27, 0.22, 1)
     l.new(tc.outputs["Object"], br.inputs["Vector"])
-    l.new(br.outputs["Color"], b.inputs["Base Color"])
+    if LOOK2:   # darker, weathered stone with large-scale grime so facades stop reading as flat boxes
+        for k in ("Color1", "Color2", "Mortar"):
+            c = br.inputs[k].default_value; br.inputs[k].default_value = (c[0] * 0.5, c[1] * 0.5, c[2] * 0.5, 1)
+        gn = n.new("ShaderNodeTexNoise"); gn.inputs["Scale"].default_value = 0.18; gn.inputs["Detail"].default_value = 8
+        l.new(tc.outputs["Object"], gn.inputs["Vector"])
+        gr = n.new("ShaderNodeMapRange"); gr.inputs["To Min"].default_value = 0.45; gr.inputs["To Max"].default_value = 1.0
+        l.new(gn.outputs["Fac"], gr.inputs["Value"])
+        gm = n.new("ShaderNodeMixRGB"); gm.blend_type = "MULTIPLY"; gm.inputs[0].default_value = 1.0
+        l.new(br.outputs["Color"], gm.inputs[1]); l.new(gr.outputs["Result"], gm.inputs[2])
+        l.new(gm.outputs[0], b.inputs["Base Color"])
+    else:
+        l.new(br.outputs["Color"], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = 0.85
     return m
 
@@ -144,7 +172,7 @@ def window_material():
     b = bsdf_of(m)
     b.inputs["Base Color"].default_value = (0.02, 0.02, 0.02, 1)
     b.inputs["Emission Color"].default_value = (1.0, 0.78, 0.5, 1)
-    b.inputs["Emission Strength"].default_value = 3.0
+    b.inputs["Emission Strength"].default_value = 1.1 if LOOK2 else 3.0
     return m
 
 
@@ -289,13 +317,15 @@ for sx in (-1, 1):
                 o = bpy.context.active_object
                 o.rotation_euler = (0, math.radians(90), 0)
                 o.scale = (1.4, 1.1, 1)
+                if LOOK2 and lit:   # deterministic thinning: fewer lit windows, no regular pattern
+                    lit = (hash((round(plane_y, 1), fl, sx)) % 100) < 55
                 o.data.materials.append(wl if lit else wd)
         # ground-floor shopfront glow + illuminated sign (green/red/blue/white neon, as in the POV clip)
         shop_w = min(w - 2, random.uniform(5, 12))
         sy = y + random.uniform(1, max(1.2, w - shop_w - 1)) + shop_w / 2
-        emissive_plane("ShopGlow", (fx - sx * 0.01, sy, 1.5), (shop_w, 2.4), (1.0, 0.55, 0.25), 0.25, sx)
+        emissive_plane("ShopGlow", (fx - sx * 0.01, sy, 1.5), (shop_w, 1.7 if LOOK2 else 2.4), (1.0, 0.55, 0.25), 0.07 if LOOK2 else 0.25, sx)
         emissive_plane("ShopSign", (fx - sx * 0.03, sy, 3.4), (shop_w * random.uniform(0.6, 1.0), 0.7),
-                       random.choice(SIGN_COLORS), random.uniform(6, 14), sx)
+                       random.choice(SIGN_COLORS), random.uniform(6, 14) * (0.25 if LOOK2 else 1.0), sx)
         y += w + random.uniform(4, 12)
 
 # distant city lights -> bokeh in DOF shots
