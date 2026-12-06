@@ -159,11 +159,11 @@ def shot_02():
 
 def shot_03():
     n = 232
-    kv, mv = kmh(62), kmh(74)
+    kv = kmh(62); mv = kv + 2.2          # closing speed 2.2 m/s: the squeeze lasts ~2 s
     ky0 = -150.0
-    my0 = ky0 - 19.7
+    my0 = ky0 - 13.2                      # noses level at t = 6.0 s (inside the overhead cut)
     # Mercedes: from behind-left, moves to the kerb, threads the gap, eases back out
-    mx = lambda t: ramp(t, 1.8, 4.2, -2.35, -3.34) if t < 7.4 else ramp(t, 7.4, 9.6, -3.34, -2.6)
+    mx = lambda t: ramp(t, 1.8, 4.2, -2.35, -3.34) if t < 8.2 else ramp(t, 8.2, 9.9, -3.34, -2.8)
     ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, my0, lambda t: mv, mx, merc_sign)
     ks = animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, ky0, lambda t: kv, lambda t: -1.15, kod_sign, KAX)
     cA, tA = make_cam("CAM_03A_Squeeze", 35, 2.0)
@@ -180,7 +180,7 @@ def shot_03():
         mid = (m + k) / 2
         key_cam(cC, tC, f, Vector((-2.3, mid.y + 0.5, 13.0)), Vector((-2.3, mid.y + 0.5 + 0.001, 0.0)))
         # B: kerb-level chase behind the Mercedes, looking up the gap
-        key_cam(cB, tB, f, Vector((-4.05, m.y - 7.0, 0.34)) + handheld(t, 0.008, 3.0),
+        key_cam(cB, tB, f, Vector((-4.05, m.y - 5.6, 0.34)) + handheld(t, 0.008, 3.0),
                 Vector((-2.4, m.y + 3.5, 0.8)))
     cC.constraints.clear()
     cC.rotation_euler = (0, 0, math.pi / 2)
@@ -227,7 +227,7 @@ def shot_07():
     for f in range(0, n + 2):
         t = ms[f][0]
         m = merc_pos(ms, f)
-        key_cam(c, tg, f, m + Vector((-0.05, 0.75, 1.16)) + handheld(t, 0.004, 6.0), m + Vector((-0.05, 22.0, 0.75)))
+        key_cam(c, tg, f, m + Vector((-0.05, 0.75, 1.16)) + handheld(t, 0.004, 6.0), m + Vector((-0.05, 22.0, -0.3)))
     # camera rides with the body's pitch/roll
     c.parent = None
     bind(c, 1)
