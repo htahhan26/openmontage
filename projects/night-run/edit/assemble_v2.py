@@ -21,8 +21,8 @@ FINAL = "--final" in sys.argv
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = (3840, 2160) if FINAL else (960, 540)
 SRC = os.path.join(ROOT, "renders", "final_4k" if FINAL else "preview_v2")
-CGI = os.path.join(ROOT, "renders", "final_4k" if FINAL else "preview")   # shot_OT renders live here
-TMP = os.path.join(SRC, "_seg"); os.makedirs(TMP, exist_ok=True)
+CGI = os.environ.get("NR_CGI_DIR") or os.path.join(ROOT, "renders", "final_4k" if FINAL else "preview")   # shot_OT renders
+TMP = os.environ.get("NR_TMP") or os.path.join(SRC, "_seg"); os.makedirs(TMP, exist_ok=True)
 POV = os.path.join(ROOT, "assets", "video", "pov_night_drive_landscape_1280x720.mp4")
 MIX = os.path.join(SRC, "night_run_mix_v2.wav")
 FPS = 24
@@ -30,6 +30,7 @@ HN = 8      # real<->CGI dissolve length (frames)
 R1_IN, R2_IN = 0.0, 4.65
 MIRROR_R1, MIRROR_R2 = (0.117, 0.667), (0.117, 0.700)   # left door mirror in the real frame (normalised)
 ZM = 3.0    # how far the real camera pushes into the mirror
+RAIN2D = "--rain2d" in sys.argv   # v2 uses real 3D drizzle rendered in Blender; the 2D overlay is only a fallback
 
 EDIT = [  # name, kind, source, in, frames
     ("R1", "pov", POV, R1_IN, 73),
@@ -56,18 +57,18 @@ def ease_in_end(n, k, zmax):     # 1 -> zmax over the last k of n frames, accele
     return f"if(gte(on,{n - k}),1+{zmax - 1}*pow((on-{n - k}+1)/{k},3),1)"
 
 
-def ease_out_start(k, z0):       # z0 -> 1 over the first k frames, decelerating
-    return f"if(lt(on,{k}),1+{z0 - 1}*pow(1-on/{k},3),1)"
+def ease_out_start(k, z0):       # z0 -> 1 over the first k frames, smooth start and finish (matches CGI shot D)
+    return f"if(lt(on,{k}),1+{z0 - 1}*(1-(3*pow(on/{k},2)-2*pow(on/{k},3))),1)"
 
 
 MOVES = {
     "R1": (ease_in_end(73, 16, ZM),) + MIRROR_R1,
-    "R2": (ease_out_start(18, ZM),) + MIRROR_R2,
+    "R2": (ease_out_start(26, ZM),) + MIRROR_R2,
 }
 # handles laid over the neighbouring shot with a fading alpha: (onto, at_frame, src_time, frames, zoom, point, fade)
 HANDLES = [
     ("OT", 0, R1_IN + 73 / FPS, HN, f"{ZM}+0.04*on", MIRROR_R1, "out"),               # real push continues, dissolves out
-    ("OT", 247 - HN, R2_IN - HN / FPS, HN, f"{ZM}+0.04*({HN}-on)", MIRROR_R2, "in"),   # real mirror dissolves in
+    ("OT", 247 - HN, R2_IN - HN / FPS, HN, f"{ZM}", MIRROR_R2, "in"),                 # real mirror dissolves in (held)
     ("T", 0, R2_IN + 378 / FPS, 5, "1", (0.5, 0.5), "out"),                           # short soft cut into the title
 ]
 
@@ -125,11 +126,14 @@ def seg(i, name, kind, src, tin, n):
         if have < n:
             print(f"  ! {name}: {have}/{n} frames rendered - holding the last frame")
         ins = ["-framerate", str(FPS), "-start_number", str(tin), "-i", pat]
-        if kind == "cgi":
+        if kind == "cgi" and RAIN2D:
             ins += ["-stream_loop", "-1", "-framerate", str(FPS), "-i", os.path.join(rain_layer(), "r_%03d.png")]
             fc = (f"[0:v]tpad=stop_mode=clone:stop={n},scale={W}:{H}:flags=lanczos,{CGI_MATCH}[b];"
                   f"[1:v]format=rgba,colorchannelmixer=aa=0.45[r];[b][r]overlay=shortest=0:format=auto[v0]")
             j0 = 2
+        elif kind == "cgi":
+            fc = f"[0:v]tpad=stop_mode=clone:stop={n},scale={W}:{H}:flags=lanczos,{CGI_MATCH}[v0]"
+            j0 = 1
         else:   # title: holds its last frame, fades out over the last 1.2 s
             fc = f"[0:v]scale={W}:{H},tpad=stop_mode=clone:stop={n},fade=t=out:st={n / FPS - 1.2}:d=1.2[v0]"
             j0 = 1

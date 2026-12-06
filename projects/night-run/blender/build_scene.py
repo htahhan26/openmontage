@@ -23,7 +23,8 @@ def arg(name, default=None):
 
 # Look v2 (owner's notes on shot 04): broken-up natural wet reflections, dimmer and less geometric
 # shop/building light, same dark mood. Layout and random sequence are identical to v1.
-LOOK31 = "--look-v3.1" in argv      # v3.1: physically zoned wet road (dry / damp / puddle) on top of v3
+LOOK32 = "--look-v3.2" in argv      # v3.2: v3.1 after the overtake review: more dry asphalt, less sheen, real tail-lamp glow
+LOOK31 = "--look-v3.1" in argv or LOOK32      # v3.1: physically zoned wet road (dry / damp / puddle) on top of v3
 LOOK3 = "--look-v3" in argv or LOOK31         # Look v3 "Cinematic Realism" = v2 road/stone base + the extras below
 LOOK2 = "--look-v2" in argv or LOOK3
 H = lambda *k: (hash(k) % 10007) / 10007.0   # deterministic per-object variation (keeps the random() layout identical)
@@ -166,16 +167,18 @@ def _wet_road_zones(n, l, b, tc, rough, nm, albedo):
             (l.new(v, m_.inputs[sock]) if not isinstance(v, (int, float)) else m_.inputs[sock].__setattr__("default_value", v))
         return m_.outputs["Result"]
 
-    wet = mrange(noise(0.12, 6).outputs["Fac"], 0.32, 0.50)                      # 0 drier .. 1 damp, broad patches
-    pud = math("MULTIPLY", mrange(noise(0.9, 8, 0.6, 0.8).outputs["Fac"], 0.63, 0.69), wet)   # small puddles, damp areas only
+    # v3.2: wet zones start later (more dry asphalt), damp is satin rather than glossy, puddles slightly larger
+    WZ, PZ, DR = ((0.40, 0.56), (0.61, 0.67), (0.26, 0.22)) if LOOK32 else ((0.32, 0.50), (0.63, 0.69), (0.18, 0.14))
+    wet = mrange(noise(0.12, 6).outputs["Fac"], *WZ)                              # 0 drier .. 1 damp, broad patches
+    pud = math("MULTIPLY", mrange(noise(0.9, 8, 0.6, 0.8).outputs["Fac"], *PZ), wet)   # small puddles, damp areas only
     r_dry = math("MULTIPLY", rough.outputs[0], 0.85)
     rd = n.new("ShaderNodeMath"); rd.operation = "MULTIPLY_ADD"
-    l.new(rough.outputs[0], rd.inputs[0]); rd.inputs[1].default_value = 0.18; rd.inputs[2].default_value = 0.14
+    l.new(rough.outputs[0], rd.inputs[0]); rd.inputs[1].default_value = DR[0]; rd.inputs[2].default_value = DR[1]
     r_pud = mrange(noise(2.5, 4).outputs["Fac"], 0.3, 0.7, 0.03, 0.10)
     R = mixf(pud, mixf(wet, r_dry, rd.outputs[0]), r_pud)
     l.new(R, b.inputs["Roughness"])
     # relief: full aggregate on drier asphalt, softened when damp, flat in puddles
-    strength = math("MULTIPLY", math("MULTIPLY", mixf(wet, 1.6, 1.0), 1.0), math("SUBTRACT", 1.0, pud))
+    strength = math("MULTIPLY", math("MULTIPLY", mixf(wet, 1.6, 1.25 if LOOK32 else 1.0), 1.0), math("SUBTRACT", 1.0, pud))
     l.new(strength, nm.inputs["Strength"])
     # wet darkening follows the zones (water fills the pores: damp ~0.62, puddle ~0.5 of dry albedo)
     dk = n.new("ShaderNodeMixRGB"); dk.blend_type = "MULTIPLY"; dk.inputs[0].default_value = 1.0
@@ -185,8 +188,9 @@ def _wet_road_zones(n, l, b, tc, rough, nm, albedo):
     l.new(cv.outputs[0], dk.inputs[2]); l.new(dk.outputs[0], b.inputs["Base Color"])
     # thin water film = clear coat (IOR 1.33): gives the long, soft streaks of headlights and street
     # lamps on damp asphalt, strongest in puddles, absent on the drier patches
-    l.new(mixf(pud, math("MULTIPLY", wet, 0.75), 1.0), b.inputs["Coat Weight"])
-    l.new(mixf(pud, mrange(noise(1.6, 5).outputs["Fac"], 0.3, 0.7, 0.10, 0.22), 0.04), b.inputs["Coat Roughness"])
+    l.new(mixf(pud, math("MULTIPLY", wet, 0.45 if LOOK32 else 0.75), 1.0), b.inputs["Coat Weight"])
+    l.new(mixf(pud, mrange(noise(1.6, 5).outputs["Fac"], 0.3, 0.7, *((0.16, 0.30) if LOOK32 else (0.10, 0.22))), 0.04),
+          b.inputs["Coat Roughness"])
     b.inputs["Coat IOR"].default_value = 1.33
 
 
@@ -612,7 +616,7 @@ if MERC:
     merc_root = append_car(MERC, "Mercedes_W203_C220_Owner", (MX, MY, 0))
     tail = bpy.data.materials.get("Tail_Lens_Red")
     if tail:
-        tail.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 4.0
+        tail.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.8 if LOOK32 else 4.0   # v3.2: saturated red, not a flat pink glow
     for sx in (1, -1):
         for o in (lamp("Merc_LowBeam", (MX + sx * 0.6, MY + 2.05, 0.68), AIM_FWD, 650, HALOGEN, 50, 0.5, 0.05),
                   glow("Merc_HeadGlow", (MX + sx * 0.6, MY + 2.02, 0.68), HALOGEN, 40, 0.055),

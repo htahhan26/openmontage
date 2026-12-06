@@ -25,7 +25,7 @@ def meshes_under(root):
     while stack:
         o = stack.pop()
         stack += list(o.children)
-        if o.type == "MESH" and not o.hide_render and len(o.data.vertices):
+        if o.type == "MESH" and not o.hide_render and len(o.data.vertices) and not o.particle_systems:   # skip rain/spray emitters
             out.append(o)
     return out
 

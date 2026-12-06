@@ -250,14 +250,14 @@ def shot_07():
 
 
 def tyre_spray(root, wheels, n, tag):
-    """Restrained wet-road spray: a few hundred fine droplets per second off each rear tyre."""
+    """Restrained wet-road mist off each rear tyre: fine, faint droplets that rise a little and fall behind."""
     mat = bpy.data.materials.get("M_Spray") or bpy.data.materials.new("M_Spray")
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = (0.62, 0.64, 0.68, 1)
-    bsdf.inputs["Roughness"].default_value = 0.35
-    bsdf.inputs["Alpha"].default_value = 0.22
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.012, location=(0, 0, -50))
+    bsdf.inputs["Roughness"].default_value = 0.4
+    bsdf.inputs["Alpha"].default_value = 0.10
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.005, location=(0, 0, -50))
     drop = bpy.context.object
     drop.name = f"SprayDrop_{tag}"
     drop.data.materials.append(mat)
@@ -266,37 +266,81 @@ def tyre_spray(root, wheels, n, tag):
     rear = sorted(wheels, key=lambda w: w.matrix_world.translation.y)[:2]
     for w in rear:
         p = w.matrix_world.translation
-        bpy.ops.mesh.primitive_plane_add(size=1, location=(p.x, p.y - 0.42, 0.03))
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(p.x, p.y - 0.40, 0.04))
         em = bpy.context.object
         em.name = f"SprayEmitter_{tag}_{w.name}"
-        em.scale = (0.18, 0.10, 1)
+        em.scale = (0.20, 0.12, 1)
         em.parent = root
         em.matrix_parent_inverse = root.matrix_world.inverted()
         em.show_instancer_for_render = False
         ps = em.modifiers.new("Spray", "PARTICLE_SYSTEM").particle_system.settings
-        ps.count = int(n * 9)
+        ps.count = int(n * 30)
         ps.frame_start, ps.frame_end = 1, n + 2
-        ps.lifetime, ps.lifetime_random = 9, 0.5
-        ps.normal_factor = 1.2
-        ps.object_align_factor = (0.0, -1.6, 0.4)
+        ps.lifetime, ps.lifetime_random = 12, 0.6
+        ps.normal_factor = 1.6
+        ps.object_align_factor = (0.0, -2.2, 0.5)
         ps.object_factor = 0.75          # droplets leave with most of the car's speed
-        ps.factor_random = 0.7
+        ps.factor_random = 0.9
         ps.render_type = "OBJECT"
         ps.instance_object = drop
-        ps.particle_size, ps.size_random = 1.0, 0.7
+        ps.particle_size, ps.size_random = 1.0, 0.8
         ps.use_rotations = False
-        ps.effector_weights.gravity = 1.0
+        ps.effector_weights.gravity = 0.6
+
+
+def drizzle(root, n, rate=5000):
+    """Light rain as real 3D drops in a box around the cars: world-still (they do not travel with the car),
+    falling at drizzle speed (~6 m/s) with a slight wind. Only visible where real lights hit them, so they
+    catch the headlights and street lamps and vanish in the dark, as in life."""
+    mat = bpy.data.materials.get("M_RainDrop") or bpy.data.materials.new("M_RainDrop")
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (0.75, 0.78, 0.82, 1)
+    bsdf.inputs["Roughness"].default_value = 0.15
+    bsdf.inputs["Alpha"].default_value = 0.35
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.0035, location=(0, 0, -60))
+    drop = bpy.context.object
+    drop.name = "RainDrop"
+    drop.data.materials.append(mat)
+    drop.hide_render = True
+    bpy.context.view_layer.update()
+    c = root.matrix_world.translation
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(c.x + 1.0, c.y + 6.0, 3.5))
+    box = bpy.context.object
+    box.name = "RainVolume"
+    box.scale = (16.0, 44.0, 6.0)
+    bpy.context.view_layer.update()
+    box.parent = root
+    box.matrix_parent_inverse = root.matrix_world.inverted()
+    box.show_instancer_for_render = False
+    box.hide_render = False
+    ps = box.modifiers.new("Rain", "PARTICLE_SYSTEM").particle_system.settings
+    ps.emit_from = "VOLUME"
+    ps.distribution = "RAND"
+    ps.count = int(rate * (n + 30) / FPS)
+    ps.frame_start, ps.frame_end = -28, n + 2
+    ps.lifetime, ps.lifetime_random = 26, 0.2
+    ps.normal_factor = 0.0
+    ps.object_factor = 0.0                       # world-still: the cars drive through the rain
+    ps.object_align_factor = (0.35, 0.0, -6.0)  # emitter axes: z stays world-up (the car only yaws), so a steady 6 m/s fall
+    ps.factor_random = 0.25
+    ps.effector_weights.gravity = 0.0           # drizzle already falls at terminal speed
+    ps.render_type = "OBJECT"
+    ps.instance_object = drop
+    ps.particle_size, ps.size_random = 1.0, 0.5
+    ps.use_rotations = False
+    return box
 
 
 def shot_OT():
     """v2 — the ONLY CGI sequence: one calm overtake (edit f73-320, 247 frames, beat-locked inner cuts).
     Divided road, both cars in the same direction, no lane change: Kodiaq right lane, Mercedes left lane.
     Story, in order: approach from behind -> alongside -> side by side ~2 s -> eases ahead -> Kodiaq left behind.
-      A  f1-87    mirror reveal: tight on the Mercedes' left door mirror (where the real POV pushed in),
-                  pull back to a rear 3/4 chase; the Mercedes closes on the Kodiaq ahead in the right lane
+      A  f1-87    mirror reveal: tight on the Mercedes' left door-mirror glass (where the real POV pushed in),
+                  gentle pull back to a rear 3/4 chase; the Mercedes closes on the Kodiaq ahead in the right lane
       B  f88-175  front 3/4 hero tracking shot: side by side, then the Mercedes slowly draws ahead
-      C  f176-247 rear 3/4 chase: the Kodiaq drops back out of frame; the camera settles into the same
-                  door mirror, which now shows the Kodiaq's headlights behind -> back into the real cabin
+      C  f176-218 high rear 3/4: the Mercedes leads, the Kodiaq visibly drops back and out of frame
+      D  f219-247 slow push onto the same door-mirror glass -> back into the real cabin
     Speeds: Kodiaq 50 km/h constant; Mercedes 54-61 km/h, max longitudinal accel ~0.8 m/s^2.
     """
     n = 247
@@ -307,53 +351,59 @@ def shot_OT():
     MX, KX = -1.85, 1.95    # lane centres of the divided road (left / right), ~1.8 m between the bodies
     tyre_spray(MERC, merc_wheels, n, "M")
     tyre_spray(KOD, kod_wheels, n, "K")
+    if "--rain3d" in argv:
+        drizzle(MERC, n)
     ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, my0, lambda t: kv + rel(t), lambda t: MX, merc_sign)
     ks = animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, ky0, lambda t: kv, lambda t: KX, kod_sign, KAX)
     cA, tA = make_cam("CAM_OT_A_MirrorReveal", 32, 4.0)
     cB, tB = make_cam("CAM_OT_B_FrontHero", 40, 2.8)
-    cC, tC = make_cam("CAM_OT_C_RearChase", 32, 4.0)
+    cC, tC = make_cam("CAM_OT_C_HighRear", 30, 5.6)
+    cD, tD = make_cam("CAM_OT_D_MirrorReturn", 35, 2.8)
     foc = {}
-    for c in (cA, cB, cC):
+    for c in (cA, cB, cC, cD):
         e = bpy.data.objects.new(c.name + "_FOCUS", None)
         scn.collection.objects.link(e)
         c.data.dof.focus_object = e
         foc[c] = e
-    MIR = Vector((-0.97, 0.53, 0.985)) + Vector((0, MERC_BASE.y, MERC_BASE.z))   # left door-mirror glass, from the car centre
-    close_pos, close_look = Vector((-0.06, -0.52, 0.035)), Vector((0.01, 0.25, -0.005))   # tight on the glass
+    MIR = Vector((-0.97, 0.53, 0.985)) + Vector((0, MERC_BASE.y, MERC_BASE.z))   # left door mirror, from the car centre
+    GLASS = Vector((0.0, -0.07, 0.0))                                            # its rear-facing glass
+    close_pos, close_look = Vector((-0.03, -0.30, 0.02)), Vector((0.02, 0.60, -0.01))   # glass fills the frame
     lerp = lambda a, b, u: a + (b - a) * u
-    out3 = lambda u: 1 - (1 - max(0.0, min(1.0, u))) ** 3   # decelerating (continues the real push-in)
-    in3 = lambda u: max(0.0, min(1.0, u)) ** 3              # accelerating push into the mirror
+    cl = lambda u: max(0.0, min(1.0, u))
+    out2 = lambda u: 1 - (1 - cl(u)) ** 2     # gentle deceleration out of the mirror
     for f in range(0, n + 2):
         t = ms[f][0]
         m = merc_pos(ms, f)
         mir = m + MIR
         hh = handheld(t, 0.003, 7.0)     # camera-car smoothness: almost locked off
-        # A: from the mirror glass out to a rear 3/4 chase, looking up the road at the Kodiaq
-        u = out3(t / 3.3)
-        pA = lerp(mir + close_pos, m + Vector((-1.55, -6.9, 1.25)), u)
-        lA = lerp(mir + close_look, m + Vector((1.5, 7.5, 0.55)), u)
-        key_cam(cA, tA, f, pA + hh * u, lA)
-        foc[cA].location = lerp(mir, m + Vector((-0.6, 0.0, 0.7)), u)
-        foc[cA].keyframe_insert("location", frame=f)
+        # A: out of the mirror glass to a rear 3/4 chase, looking up the road at the Kodiaq
+        u = out2(t / 3.4)
+        key_cam(cA, tA, f, lerp(mir + close_pos, m + Vector((-1.55, -6.9, 1.25)), u) + hh * u,
+                lerp(mir + close_look, m + Vector((1.5, 7.5, 0.55)), u))
+        foc[cA].location = lerp(mir + GLASS, m + Vector((-0.6, 0.0, 0.7)), u)
         # B: front 3/4, slow push from 7.6 m to 6.6 m ahead; the Kodiaq is beside, beyond the Mercedes
         v = smooth((t - 3.6) / 3.7)
         key_cam(cB, tB, f, m + Vector((lerp(-2.15, -1.85, v), lerp(7.6, 6.6, v), lerp(0.82, 0.74, v))) + hh,
                 m + Vector((0.55, 0.3, 0.62)))
         foc[cB].location = m + Vector((-0.55, 1.6, 0.7))
-        foc[cB].keyframe_insert("location", frame=f)
-        # C: rear 3/4 chase, then the last 1.1 s settle into the mirror glass
-        w = in3((t - 9.15) / 1.14)
-        pC = lerp(m + Vector((-1.65, -6.3, 1.15)), mir + close_pos, w)
-        lC = lerp(m + Vector((0.7, 6.0, 0.6)), mir + close_look, w)
-        key_cam(cC, tC, f, pC + hh * (1 - w), lC)
-        foc[cC].location = lerp(m + Vector((-0.6, 0.0, 0.7)), mir, w)
-        foc[cC].keyframe_insert("location", frame=f)
-    bind(cA, 1); bind(cB, 88); bind(cC, 176)
+        # C: high rear 3/4 (3 m up, 13 m back), slow creep forward; the Kodiaq slides back and out on the right
+        w = smooth((t - 7.29) / 1.8)
+        key_cam(cC, tC, f, m + Vector((-3.0, lerp(-13.0, -11.8, w), lerp(3.0, 2.8, w))) + hh,
+                m + Vector((lerp(1.6, 0.6, w), 3.0, 0.25)))
+        foc[cC].location = m + Vector((0.0, -0.5, 0.6))
+        # D: 0.95 m -> 0.30 m behind the mirror glass, smooth, ~0.55 m/s
+        d = smooth((t - 9.125) / 1.17)
+        key_cam(cD, tD, f, mir + lerp(Vector((-0.10, -0.95, 0.07)), close_pos, d), mir + close_look)
+        foc[cD].location = mir + GLASS
+        for c in (cA, cB, cC, cD):
+            foc[c].keyframe_insert("location", frame=f)
+    bind(cA, 1); bind(cB, 88); bind(cC, 176); bind(cD, 219)
     # bake the spray so any frame (or frame range) renders the same droplets
     scn.frame_start, scn.frame_end = 1, n
     for o in bpy.data.objects:
         for psys in getattr(o, "particle_systems", []):
-            psys.point_cache.frame_start, psys.point_cache.frame_end = 1, n + 2
+            psys.point_cache.frame_start = -28 if psys.settings.instance_object and psys.settings.instance_object.name == "RainDrop" else 1
+            psys.point_cache.frame_end = n + 2
     with bpy.context.temp_override(scene=scn):
         bpy.ops.ptcache.bake_all(bake=True)
     return n
