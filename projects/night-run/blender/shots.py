@@ -249,7 +249,117 @@ def shot_07():
     return n
 
 
-N = {"02": shot_02, "03": shot_03, "04": shot_04, "05": shot_05, "07": shot_07}[SHOT]()
+def tyre_spray(root, wheels, n, tag):
+    """Restrained wet-road spray: a few hundred fine droplets per second off each rear tyre."""
+    mat = bpy.data.materials.get("M_Spray") or bpy.data.materials.new("M_Spray")
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = (0.62, 0.64, 0.68, 1)
+    bsdf.inputs["Roughness"].default_value = 0.35
+    bsdf.inputs["Alpha"].default_value = 0.22
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.012, location=(0, 0, -50))
+    drop = bpy.context.object
+    drop.name = f"SprayDrop_{tag}"
+    drop.data.materials.append(mat)
+    drop.hide_render = True
+    bpy.context.view_layer.update()
+    rear = sorted(wheels, key=lambda w: w.matrix_world.translation.y)[:2]
+    for w in rear:
+        p = w.matrix_world.translation
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(p.x, p.y - 0.42, 0.03))
+        em = bpy.context.object
+        em.name = f"SprayEmitter_{tag}_{w.name}"
+        em.scale = (0.18, 0.10, 1)
+        em.parent = root
+        em.matrix_parent_inverse = root.matrix_world.inverted()
+        em.show_instancer_for_render = False
+        ps = em.modifiers.new("Spray", "PARTICLE_SYSTEM").particle_system.settings
+        ps.count = int(n * 9)
+        ps.frame_start, ps.frame_end = 1, n + 2
+        ps.lifetime, ps.lifetime_random = 9, 0.5
+        ps.normal_factor = 1.2
+        ps.object_align_factor = (0.0, -1.6, 0.4)
+        ps.object_factor = 0.75          # droplets leave with most of the car's speed
+        ps.factor_random = 0.7
+        ps.render_type = "OBJECT"
+        ps.instance_object = drop
+        ps.particle_size, ps.size_random = 1.0, 0.7
+        ps.use_rotations = False
+        ps.effector_weights.gravity = 1.0
+
+
+def shot_OT():
+    """v2 — the ONLY CGI sequence: one calm overtake (edit f73-320, 247 frames, beat-locked inner cuts).
+    Divided road, both cars in the same direction, no lane change: Kodiaq right lane, Mercedes left lane.
+    Story, in order: approach from behind -> alongside -> side by side ~2 s -> eases ahead -> Kodiaq left behind.
+      A  f1-87    mirror reveal: tight on the Mercedes' left door mirror (where the real POV pushed in),
+                  pull back to a rear 3/4 chase; the Mercedes closes on the Kodiaq ahead in the right lane
+      B  f88-175  front 3/4 hero tracking shot: side by side, then the Mercedes slowly draws ahead
+      C  f176-247 rear 3/4 chase: the Kodiaq drops back out of frame; the camera settles into the same
+                  door mirror, which now shows the Kodiaq's headlights behind -> back into the real cabin
+    Speeds: Kodiaq 50 km/h constant; Mercedes 54-61 km/h, max longitudinal accel ~0.8 m/s^2.
+    """
+    n = 247
+    kv = kmh(50)
+    rel = lambda t: (2.2 + (1.0 - 2.2) * smooth((t - 2.0) / 2.4)) if t < 5.0 else 1.0 + 2.0 * smooth((t - 5.0) / 3.0)
+    ky0 = -120.0
+    my0 = ky0 - 9.756       # centre-to-centre: -9.8 m at the first frame, noses level at t ~5.8 s
+    MX, KX = -1.85, 1.95    # lane centres of the divided road (left / right), ~1.8 m between the bodies
+    tyre_spray(MERC, merc_wheels, n, "M")
+    tyre_spray(KOD, kod_wheels, n, "K")
+    ms = animate_car(MERC, MERC_BASE, merc_wheels, 0.325, n, my0, lambda t: kv + rel(t), lambda t: MX, merc_sign)
+    ks = animate_car(KOD, KOD_BASE, kod_wheels, 0.361, n, ky0, lambda t: kv, lambda t: KX, kod_sign, KAX)
+    cA, tA = make_cam("CAM_OT_A_MirrorReveal", 32, 4.0)
+    cB, tB = make_cam("CAM_OT_B_FrontHero", 40, 2.8)
+    cC, tC = make_cam("CAM_OT_C_RearChase", 32, 4.0)
+    foc = {}
+    for c in (cA, cB, cC):
+        e = bpy.data.objects.new(c.name + "_FOCUS", None)
+        scn.collection.objects.link(e)
+        c.data.dof.focus_object = e
+        foc[c] = e
+    MIR = Vector((-0.97, 0.53, 0.985)) + Vector((0, MERC_BASE.y, MERC_BASE.z))   # left door-mirror glass, from the car centre
+    close_pos, close_look = Vector((-0.06, -0.52, 0.035)), Vector((0.01, 0.25, -0.005))   # tight on the glass
+    lerp = lambda a, b, u: a + (b - a) * u
+    out3 = lambda u: 1 - (1 - max(0.0, min(1.0, u))) ** 3   # decelerating (continues the real push-in)
+    in3 = lambda u: max(0.0, min(1.0, u)) ** 3              # accelerating push into the mirror
+    for f in range(0, n + 2):
+        t = ms[f][0]
+        m = merc_pos(ms, f)
+        mir = m + MIR
+        hh = handheld(t, 0.003, 7.0)     # camera-car smoothness: almost locked off
+        # A: from the mirror glass out to a rear 3/4 chase, looking up the road at the Kodiaq
+        u = out3(t / 3.3)
+        pA = lerp(mir + close_pos, m + Vector((-1.55, -6.9, 1.25)), u)
+        lA = lerp(mir + close_look, m + Vector((1.5, 7.5, 0.55)), u)
+        key_cam(cA, tA, f, pA + hh * u, lA)
+        foc[cA].location = lerp(mir, m + Vector((-0.6, 0.0, 0.7)), u)
+        foc[cA].keyframe_insert("location", frame=f)
+        # B: front 3/4, slow push from 7.6 m to 6.6 m ahead; the Kodiaq is beside, beyond the Mercedes
+        v = smooth((t - 3.6) / 3.7)
+        key_cam(cB, tB, f, m + Vector((lerp(-2.15, -1.85, v), lerp(7.6, 6.6, v), lerp(0.82, 0.74, v))) + hh,
+                m + Vector((0.55, 0.3, 0.62)))
+        foc[cB].location = m + Vector((-0.55, 1.6, 0.7))
+        foc[cB].keyframe_insert("location", frame=f)
+        # C: rear 3/4 chase, then the last 1.1 s settle into the mirror glass
+        w = in3((t - 9.15) / 1.14)
+        pC = lerp(m + Vector((-1.65, -6.3, 1.15)), mir + close_pos, w)
+        lC = lerp(m + Vector((0.7, 6.0, 0.6)), mir + close_look, w)
+        key_cam(cC, tC, f, pC + hh * (1 - w), lC)
+        foc[cC].location = lerp(m + Vector((-0.6, 0.0, 0.7)), mir, w)
+        foc[cC].keyframe_insert("location", frame=f)
+    bind(cA, 1); bind(cB, 88); bind(cC, 176)
+    # bake the spray so any frame (or frame range) renders the same droplets
+    scn.frame_start, scn.frame_end = 1, n
+    for o in bpy.data.objects:
+        for psys in getattr(o, "particle_systems", []):
+            psys.point_cache.frame_start, psys.point_cache.frame_end = 1, n + 2
+    with bpy.context.temp_override(scene=scn):
+        bpy.ops.ptcache.bake_all(bake=True)
+    return n
+
+
+N = {"02": shot_02, "03": shot_03, "04": shot_04, "05": shot_05, "07": shot_07, "OT": shot_OT}[SHOT]()
 
 # ---------------------------------------------------------------- render settings
 r = scn.render

@@ -102,7 +102,7 @@ scn.view_settings.view_transform = "AgX"; scn.view_settings.look = "AgX - Medium
 # bloom via the compositor glare node
 scn.use_nodes = True; ct = scn.node_tree
 rln = ct.nodes.new("CompositorNodeRLayers"); gl = ct.nodes.new("CompositorNodeGlare")
-gl.glare_type = "FOG_GLOW"; gl.quality = "HIGH"; gl.threshold = 1.6; gl.size = 6; gl.mix = -0.6
+gl.glare_type = "FOG_GLOW"; gl.quality = "HIGH"; gl.threshold = 1.6; gl.size = 6; gl.mix = float(A("--glare-mix", "-0.6"))   # v2: -0.75 (less glow)
 ct.links.new(rln.outputs[0], gl.inputs[0]); ct.links.new(gl.outputs[0], ct.nodes["Composite"].inputs[0])
 if "--gpu" in argv:   # RTX: Cycles OptiX on every available GPU
     _p = bpy.context.preferences.addons["cycles"].preferences
@@ -111,10 +111,10 @@ if "--gpu" in argv:   # RTX: Cycles OptiX on every available GPU
     scn.cycles.device = "GPU"
 if A("--frames"):
     a, b = A("--frames").split("-"); scn.frame_start, scn.frame_end = int(a), int(b)
-od = os.path.join(ROOT, "renders", "final_4k" if FINAL else "preview", "shot_08")
+od = os.path.join(ROOT, "renders", A("--outroot", "final_4k" if FINAL else "preview"), "shot_08")
 os.makedirs(od, exist_ok=True)
 r.filepath = os.path.join(od, "f_")
 if "--save-blend" in argv:
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blender", "night_run_title.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blender", A("--blend-name", "night_run_title.blend")))
     bpy.ops.file.make_paths_relative(); bpy.ops.wm.save_mainfile()
 bpy.ops.render.render(animation=True)
