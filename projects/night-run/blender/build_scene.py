@@ -150,7 +150,7 @@ def _dry_road(n, l, b, tc, rough, nm, diff):
     an = n.new("ShaderNodeTexNoise"); an.inputs["Scale"].default_value = 0.06; an.inputs["Detail"].default_value = 10
     an.inputs["Roughness"].default_value = 0.7
     l.new(tc.outputs["Object"], an.inputs["Vector"])
-    ar = n.new("ShaderNodeMapRange"); ar.inputs["To Min"].default_value = 0.78; ar.inputs["To Max"].default_value = 1.12
+    ar = n.new("ShaderNodeMapRange"); ar.inputs["To Min"].default_value = 0.50; ar.inputs["To Max"].default_value = 0.74   # dark night asphalt, not concrete
     l.new(an.outputs["Fac"], ar.inputs["Value"])
     col = n.new("ShaderNodeMixRGB"); col.blend_type = "MULTIPLY"; col.inputs[0].default_value = 1.0
     l.new(diff.outputs[0], col.inputs[1]); l.new(ar.outputs["Result"], col.inputs[2])
@@ -159,7 +159,7 @@ def _dry_road(n, l, b, tc, rough, nm, diff):
     l.new(rough.outputs[0], rr.inputs["Value"]); l.new(rr.outputs["Result"], b.inputs["Roughness"])
     for lk in list(nm.inputs["Strength"].links):
         l.remove(lk)
-    nm.inputs["Strength"].default_value = 1.8
+    nm.inputs["Strength"].default_value = 2.2
     l.new(nm.outputs[0], b.inputs["Normal"])          # no rain ripples
     b.inputs["Coat Weight"].default_value = 0.0
 
