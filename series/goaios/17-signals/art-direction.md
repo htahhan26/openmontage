@@ -23,3 +23,6 @@ Reasoning on the card matches the data at entry: price < EMA20 < EMA50 < EMA200,
 | S9 | 35.81 | CTA ابعتلي ع الخاص / وبفرجيك كيف تبلش |
 | S10 | 38.07 | lockup + "محتوى تعليمي · مش نصيحة مالية" |
 Voice version: re-time scenes to VO, duck music; visuals unchanged.
+
+## v2 — calm score (explainer rule)
+Music → "Ambient Technology Background" (Pixabay, 105 BPM, from 1.615s). Every scene cut re-snapped to the nearest beat of the new track (max drift 0.28s), total 43.46s. Pre-drop dip to 35% instead of full silence. Hits/subs at 55% volume, whooshes/glitches at 70%.
