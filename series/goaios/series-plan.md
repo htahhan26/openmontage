@@ -9,7 +9,7 @@ Structure for every reel:
 1. **Hook** (0–1.5s): Arabic kinetic line + English title plate
 2. **Reveal** (1.5–6s): the real UI floats in (glass card, 3D tilt, light sweep)
 3. **Value beats** (6–25s): 2–4 beats, one idea per beat, data cards for numbers
-4. **CTA + lockup** (last 3–4s): "جرّبه بنفسك — الرابط بالبايو" + THINK BEYOND THE MARKET
+4. **CTA + lockup** (last 3–4s): "ابعتلي ع الخاص — وبفرجيك كيف تبلش" (DM, never "link in bio") + THINK BEYOND THE MARKET
 
 ---
 
@@ -67,3 +67,8 @@ Highest-hook features first; the trailer becomes the pinned reel.
 - Voice: Hussein's own voice (recommended) · cloned voice (ElevenLabs) · text-only kinetic captions + music
 - Tier details (#22): confirm what each tier includes
 - News (#21): capture from a Complete-tier account
+
+### Production rules (locked with Hussein)
+- **v1 = no voice-over:** Arabic kinetic text + music + SFX carry the story.
+- **Voice-ready:** every reel keeps its scene timing table in `art-direction.md`; a voice version (Hussein's own recording) re-times each scene to the VO and ducks the music, with the same visuals.
+- **CTA = DM:** "ابعتلي ع الخاص — وبفرجيك كيف تبلش". Never "link in bio".
