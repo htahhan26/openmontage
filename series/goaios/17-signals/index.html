@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<title>GO OS — Reel 17 · GO Signals</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="trades-data.js"></script>
+<style>
+  @font-face { font-family: "Space Grotesk"; src: url("fonts/SpaceGrotesk-VF.ttf") format("truetype"); font-weight: 300 700; }
+  @font-face { font-family: "Plex Arabic"; src: url("fonts/IBMPlexSansArabic-Medium.ttf"); font-weight: 500; }
+  @font-face { font-family: "Plex Arabic"; src: url("fonts/IBMPlexSansArabic-SemiBold.ttf"); font-weight: 600; }
+  @font-face { font-family: "Plex Arabic"; src: url("fonts/IBMPlexSansArabic-Bold.ttf"); font-weight: 700; }
+  :root { --navy:#080814; --card:#0D0F21; --violet:#6348FF; --blue:#3138FF; --red:#F04452; --green:#22D39A; --ice:#F0F2F8; --muted:#8C91AD; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--navy); color: var(--ice); }
+  #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Space Grotesk", sans-serif; font-variant-numeric: tabular-nums; }
+  .full { position: absolute; inset: 0; }
+  #bgcam { position: absolute; inset: -60px; }
+  #bg { position: absolute; inset: 0; background:
+      radial-gradient(1000px 800px at 50% 40%, rgba(99,72,255,0.20), transparent 70%),
+      radial-gradient(900px 700px at 85% 95%, rgba(49,56,255,0.14), transparent 70%),
+      linear-gradient(180deg, #0A0A1A 0%, var(--navy) 55%, #050510 100%); }
+  #grid { position: absolute; left: 0; top: 0; width: 100%; height: 2800px; opacity: 0.16; background-image:
+      linear-gradient(rgba(240,242,248,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(240,242,248,0.07) 1px, transparent 1px); background-size: 72px 72px; }
+  #pulse { background: radial-gradient(700px 700px at 50% 45%, rgba(99,72,255,0.55), transparent 70%); opacity: 0.2; }
+  .arc { position: absolute; left: -300px; width: 1680px; height: 900px; border-radius: 50%; border-top: 6px solid rgba(180,160,255,0.98);
+         box-shadow: 0 -18px 60px rgba(99,72,255,0.95), 0 -70px 180px rgba(49,56,255,0.6), inset 0 30px 80px rgba(99,72,255,0.35); top: 1420px; opacity: 0; }
+  #streaks { opacity: 0; }
+  #streaks i { position: absolute; left: 0; height: 3px; width: 1400px; border-radius: 3px; display: block; background: linear-gradient(90deg, transparent, rgba(190,175,255,0.95), transparent); }
+  #flash { background: radial-gradient(circle at 50% 48%, rgba(235,230,255,1), rgba(140,120,255,0.75) 35%, rgba(99,72,255,0.2) 70%); opacity: 0; }
+  #gflash { background: radial-gradient(circle at 50% 50%, rgba(34,211,154,0.55), rgba(34,211,154,0.1) 60%, transparent 80%); opacity: 0; }
+  #vignette { background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.7) 100%); }
+  #dim { background: #000; opacity: 0; }
+  #breath { position: absolute; left: 90px; top: 958px; width: 900px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, transparent, #8C78FF, transparent); box-shadow: 0 0 24px #6348FF; opacity: 0; }
+  #beam { position: absolute; top: -200px; left: 0; width: 260px; height: 2400px; opacity: 0; background: linear-gradient(90deg, transparent, rgba(200,190,255,0.85), transparent); }
+
+  .clip { position: absolute; inset: 0; }
+  .cam { position: absolute; inset: 0; }
+  .wrap { position: absolute; inset: 0; padding: 230px 60px 380px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; }
+  .ar { font-family: "Plex Arabic", sans-serif; direction: rtl; text-align: center; font-weight: 700; line-height: 1.32; margin: 0; width: 100%; }
+  .ar .w { display: inline-block; margin: 0 10px; }
+  .grad { background: linear-gradient(100deg, #C2B5FF 0%, #6348FF 45%, #3138FF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .silver { background: linear-gradient(180deg, #FFFFFF 0%, #DADDEA 45%, #9AA0B8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .label { font-weight: 600; letter-spacing: 0.42em; font-size: 28px; color: #B3A5FF; display: flex; align-items: center; gap: 22px; }
+  .label::before, .label::after { content: ""; display: block; width: 70px; height: 2px; background: linear-gradient(90deg, transparent, var(--violet)); }
+  .label::after { background: linear-gradient(90deg, var(--violet), transparent); }
+  .rgb { position: relative; display: block; }
+  .rgb .r, .rgb .b { position: absolute; inset: 0; display: block; mix-blend-mode: screen; opacity: 0; }
+  .rgb .r { color: #FF3355; } .rgb .b { color: #3355FF; }
+  .rgb .main { position: relative; display: block; }
+
+  .ui { position: relative; background: var(--card); border-radius: 26px; border: 1.5px solid rgba(130,110,255,0.5);
+        box-shadow: 0 0 70px rgba(99,72,255,0.35), 0 40px 90px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.06); }
+  .ui .glow { position: absolute; inset: -2px; border-radius: 28px; border: 2px solid rgba(190,175,255,0.95); box-shadow: 0 0 50px rgba(120,100,255,0.9); opacity: 0; }
+  .badge { display: inline-block; font-size: 16px; font-weight: 700; letter-spacing: 0.14em; padding: 7px 14px; border-radius: 10px; }
+  .b-violet { color: #CBBFFF; background: rgba(99,72,255,0.18); border: 1px solid rgba(130,110,255,0.6); }
+  .b-green { color: var(--green); background: rgba(34,211,154,0.12); border: 1px solid rgba(34,211,154,0.5); }
+  .b-gray { color: #C9CBDA; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); }
+  .reveal { position: relative; overflow: hidden; }
+  .curtain { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--card); }
+  .icon { width: 58px; height: 58px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+  svg { display: block; }
+
+  /* S1 chips */
+  .chips { display: flex; gap: 34px; direction: ltr; }
+  .chip { font-size: 120px; font-weight: 700; padding: 18px 52px; border-radius: 30px; line-height: 1; }
+  .chip.buy { color: var(--green); background: rgba(34,211,154,0.1); border: 3px solid rgba(34,211,154,0.7); box-shadow: 0 0 60px rgba(34,211,154,0.35); }
+  .chip.sell { color: var(--red); background: rgba(240,68,82,0.1); border: 3px solid rgba(240,68,82,0.7); box-shadow: 0 0 60px rgba(240,68,82,0.35); }
+  #strike { position: absolute; left: -20px; right: -20px; top: 50%; height: 12px; margin-top: -6px; border-radius: 8px; background: var(--ice); box-shadow: 0 0 24px rgba(255,255,255,0.8); transform-origin: 0 50%; }
+
+  /* plate */
+  #plate { position: relative; width: 940px; padding: 60px 30px 52px; transform: skewX(-10deg); border-radius: 10px; overflow: hidden;
+           background: linear-gradient(180deg, rgba(17,26,46,0.94), rgba(8,8,20,0.94)); box-shadow: 0 0 0 3px rgba(120,100,255,0.95), 0 0 110px rgba(99,72,255,0.6); }
+  #plate .inner { transform: skewX(10deg); text-align: center; }
+  #plate .rgb { font-size: 150px; line-height: 0.95; font-weight: 700; letter-spacing: 0.02em; }
+  #plate .tag { margin-top: 24px; font-size: 27px; letter-spacing: 0.34em; font-weight: 600; color: #CEC5FF; }
+  #sweep { position: absolute; top: -20%; left: 0; width: 220px; height: 140%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent); transform: translateX(-400px) rotate(12deg); }
+  #newb { position: absolute; top: 16px; right: 70px; font-size: 26px; padding: 10px 20px; transform: skewX(10deg); }
+
+  /* signal card */
+  #sig { width: 960px; padding: 28px 30px 24px; display: flex; flex-direction: column; gap: 20px; }
+  .shead { display: flex; align-items: center; gap: 18px; }
+  .shead .pair { font-size: 40px; font-weight: 700; line-height: 1; }
+  .shead .sub { font-size: 19px; color: var(--muted); margin-top: 6px; }
+  .shead .sub b { color: var(--red); }
+  .shead .badge { margin-left: auto; }
+  .lvls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .lvl { position: relative; border-radius: 16px; padding: 14px 10px; text-align: center; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+  .lvl .k { font-size: 15px; letter-spacing: 0.2em; color: var(--muted); font-weight: 600; }
+  .lvl .v { font-size: 30px; font-weight: 700; margin-top: 6px; }
+  .lvl .a { font-family: "Plex Arabic"; font-size: 19px; color: #CFC8FF; margin-top: 4px; font-weight: 600; }
+  .lvl.sl .v { color: var(--red); } .lvl.tp .v { color: var(--green); }
+  .lvl .ok { position: absolute; top: -14px; right: -10px; width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: #04150E; font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 24px rgba(34,211,154,0.9); opacity: 0; }
+  #chartbox { position: relative; height: 420px; }
+  #chartbox .curtain { left: 0; }
+  .stamp { position: absolute; padding: 8px 14px; border-radius: 12px; font-size: 20px; font-weight: 700; letter-spacing: 0.08em; color: #04150E; background: var(--green); box-shadow: 0 0 30px rgba(34,211,154,0.8); opacity: 0; white-space: nowrap; }
+  .sfoot { display: flex; justify-content: space-between; font-size: 17px; color: #A9ADC6; }
+  #resline { display: flex; gap: 18px; direction: ltr; }
+  .rpill { font-size: 46px; font-weight: 700; padding: 14px 30px; border-radius: 20px; }
+  .rpill.g { color: var(--green); background: rgba(34,211,154,0.1); border: 2px solid rgba(34,211,154,0.6); }
+  .rpill.v { color: #DCD6FF; background: rgba(99,72,255,0.14); border: 2px solid rgba(130,110,255,0.6); }
+
+  /* why */
+  .why { display: grid; grid-template-columns: 470px 470px; gap: 20px; }
+  .wcard { padding: 26px 26px 22px; display: flex; flex-direction: column; gap: 10px; min-height: 250px; }
+  .wcard .eb { font-size: 16px; letter-spacing: 0.2em; color: #B3A5FF; font-weight: 600; }
+  .wcard .big { font-size: 48px; font-weight: 700; line-height: 1.05; }
+  .wcard .ex { font-family: "Plex Arabic"; direction: rtl; text-align: right; font-size: 32px; font-weight: 700; margin-top: auto; color: #F0F2F8; }
+  .wcard .ex2 { font-family: "Plex Arabic"; direction: rtl; text-align: right; font-size: 21px; font-weight: 500; color: #A9ADC6; }
+
+  /* minis */
+  .minis { display: flex; flex-direction: column; gap: 26px; }
+  .mini { width: 940px; padding: 22px 26px; display: flex; flex-direction: column; gap: 12px; }
+  .mini .mh { display: flex; align-items: center; gap: 14px; }
+  .mini .pair { font-size: 32px; font-weight: 700; }
+  .mini .side { font-size: 20px; font-weight: 700; }
+  .mini .when { font-size: 18px; color: var(--muted); }
+  .mini .mh .badge { margin-left: auto; }
+  .mini .ml { display: flex; gap: 12px; font-size: 20px; font-weight: 700; }
+  .mini .ml span { padding: 8px 14px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+  .mini .mchart { height: 230px; position: relative; }
+
+  /* filters */
+  .pills { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; direction: ltr; }
+  .pill { font-size: 30px; font-weight: 600; padding: 14px 28px; border-radius: 40px; background: rgba(255,255,255,0.05); border: 1.5px solid rgba(255,255,255,0.14); color: #C9CBDA; }
+  .pill.on { background: rgba(99,72,255,0.3); border-color: #8C78FF; color: #fff; box-shadow: 0 0 30px rgba(99,72,255,0.6); }
+
+  #lock1, #lock2 { font-size: 172px; font-weight: 700; line-height: 0.92; margin: 0; text-align: center; }
+  #lockline { display: flex; align-items: center; gap: 22px; font-size: 27px; letter-spacing: 0.42em; font-weight: 600; }
+  #lockline span.bar { display: block; width: 90px; height: 3px; background: var(--violet); box-shadow: 0 0 14px var(--violet); }
+  #lockline2 { font-size: 24px; letter-spacing: 0.6em; color: #C4BEEA; font-weight: 600; }
+  #disc { position: absolute; left: 0; right: 0; bottom: 150px; font-family: "Plex Arabic"; direction: rtl; text-align: center; font-size: 26px; color: #A9ADC6; font-weight: 500; }
+  #exnote { font-family: "Plex Arabic"; direction: rtl; font-size: 22px; color: #A9ADC6; font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-width="1080" data-height="1920" data-duration="43.6">
+  <div id="bgcam"><div id="bg"></div><div id="grid"></div></div>
+  <div id="pulse" class="full"></div>
+  <div id="arc1" class="arc"></div>
+
+  <!-- S1 hook -->
+  <section id="s1" class="clip" data-start="0.0" data-duration="2.99" data-track-index="1"><div class="cam"><div class="wrap" style="gap:60px">
+    <p id="s1a" class="ar" style="font-size:104px"><span class="w">الإشارة</span><span class="w">مش</span><span class="w">بس</span></p>
+    <div class="chips" style="position:relative"><span class="chip buy">BUY</span><span class="chip sell">SELL</span><div id="strike"></div></div>
+  </div></div></section>
+
+  <!-- S2 -->
+  <section id="s2" class="clip" data-start="2.99" data-duration="3.01" data-track-index="1"><div class="cam"><div class="wrap" style="gap:20px">
+    <p id="s2a" class="ar" style="font-size:96px;color:#DCD6FF"><span class="w">هاي…</span></p>
+    <p id="s2b" class="ar" style="font-size:190px"><span class="w grad">السبب</span></p>
+    <p id="s2c" class="ar" style="font-size:104px"><span class="w">كمان</span></p>
+  </div></div></section>
+
+  <!-- S3 title -->
+  <section id="s3" class="clip" data-start="6.0" data-duration="3.75" data-track-index="1"><div class="cam"><div class="wrap">
+    <div id="plate"><div id="sweep"></div><span id="newb" class="badge b-violet">NEW</span><div class="inner">
+      <div class="rgb"><span class="r">GO SIGNALS</span><span class="b">GO SIGNALS</span><span class="main silver">GO SIGNALS</span></div>
+      <div class="tag">AI SIGNALS · WITH THE REASON</div>
+    </div></div>
+    <p id="s3ar" class="ar" style="font-size:66px;color:#DCD6FF"><span class="w">خليني</span><span class="w">أوريك</span><span class="w">صفقة…</span><span class="w grad">من</span><span class="w grad">الأول</span></p>
+  </div></div></section>
+
+  <!-- S4 + S6: signal card (one persistent clip spanning setup → result) -->
+  <section id="s4" class="clip" data-start="9.75" data-duration="18.0" data-track-index="2"><div class="cam"><div class="wrap" style="gap:30px;padding-top:170px">
+    <div class="label">GO SIGNALS</div>
+    <div id="sig" class="ui"><div class="glow"></div>
+      <div class="shead"><div class="icon" style="background:rgba(240,68,82,0.14);border:1px solid rgba(240,68,82,0.5)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F04452" stroke-width="2.6"><path d="M6 6l12 12M18 8v10H8"/></svg></div>
+        <div><div class="pair">XAU/USD</div><div class="sub"><b>SELL</b> · Commodity · 5m</div></div><span class="badge b-gray">EXAMPLE</span></div>
+      <div class="lvls">
+        <div class="lvl"><div class="k">ENTRY</div><div class="v" id="v1">0</div><div class="a">الدخول</div></div>
+        <div class="lvl sl"><div class="k">SL</div><div class="v" id="v2">0</div><div class="a">وقف الخسارة</div></div>
+        <div class="lvl tp"><div class="k">TP1</div><div class="v" id="v3">0</div><div class="a">الهدف الأول</div><div class="ok" id="ok1">✓</div></div>
+        <div class="lvl tp"><div class="k">TP2</div><div class="v" id="v4">0</div><div class="a">الهدف التاني</div><div class="ok" id="ok2">✓</div></div>
+      </div>
+      <div id="chartbox" class="reveal"><svg id="hero" width="900" height="420"></svg><div class="curtain" id="hcur"></div><svg id="herolv" width="900" height="420" style="position:absolute;left:0;top:0"></svg>
+        <div class="stamp" id="st1">TP1 HIT · +1R</div><div class="stamp" id="st2">TP2 HIT · +2.2R</div></div>
+      <div class="sfoot"><span>Real 5m gold candles · Nov 18</span><span id="clock">15:40</span></div>
+    </div>
+    <p id="s4ar" class="ar" style="font-size:66px"><span class="w">دخول</span><span class="w">·</span><span class="w">ستوب</span><span class="w">·</span><span class="w grad">هدفين</span></p>
+    <div id="resline"><span class="rpill g">TP1 ✓</span><span class="rpill g">TP2 ✓</span><span class="rpill v">+2.2R</span></div>
+  </div></div></section>
+
+  <!-- S5 WHY -->
+  <section id="s5" class="clip" data-start="15.76" data-duration="6.0" data-track-index="1"><div class="cam"><div class="wrap" style="gap:36px">
+    <p id="s5t" class="ar" style="font-size:86px"><span class="w">مش</span><span class="w">بس</span><span class="w">شو…</span><span class="w grad">ليش</span></p>
+    <div class="why">
+      <div class="ui wcard"><div class="glow"></div><div class="eb">EMA 20 · 50 · 200</div><div class="big">Price below all 3</div><div class="ex">الاتجاه هابط</div><div class="ex2">السعر تحت المتوسطات التلاتة</div></div>
+      <div class="ui wcard"><div class="glow"></div><div class="eb">RSI 14</div><div class="big"><span id="rsiv">0</span> <span style="font-size:28px;color:#8C91AD">&lt; 50</span></div><div class="ex">الزخم ضعيف</div><div class="ex2">البيّاعين مسيطرين</div></div>
+      <div class="ui wcard"><div class="glow"></div><div class="eb">STOP LOSS</div><div class="big" style="color:#F04452">Above EMA50</div><div class="ex">وين الفكرة بتنضرب</div><div class="ex2">لو رجع فوقها… الفكرة غلط</div></div>
+      <div class="ui wcard"><div class="glow"></div><div class="eb">TARGETS</div><div class="big" style="color:#22D39A">1R → 2.2R</div><div class="ex">الربح أكبر من المخاطرة</div><div class="ex2">ستوب 10 · هدف 10 و 22</div></div>
+    </div>
+  </div></div></section>
+
+  <!-- S6 result replay (re-uses card via separate clip) -->
+  <section id="s6" class="clip" data-start="21.76" data-duration="5.99" data-track-index="3"><div class="cam"><div class="wrap" style="justify-content:flex-start;padding-top:150px;gap:20px">
+    <p id="s6t" class="ar" style="font-size:72px"><span class="w">وشوف</span><span class="w">شو</span><span class="w grad">صار…</span></p>
+  </div></div></section>
+
+  <!-- S7 two more examples -->
+  <section id="s7" class="clip" data-start="27.75" data-duration="5.82" data-track-index="1"><div class="cam"><div class="wrap" style="gap:30px">
+    <p id="s7t" class="ar" style="font-size:72px"><span class="w">صفقة</span><span class="w">ورا</span><span class="w">صفقة…</span><span class="w grad">نفس</span><span class="w grad">المنطق</span></p>
+    <div class="minis">
+      <div class="ui mini" id="mini1"><div class="glow"></div><div class="mh"><span class="pair">XAU/USD</span><span class="side" style="color:#22D39A">BUY</span><span class="when">Dec 01 · 5m</span><span class="badge b-green">TP2 ✓</span></div>
+        <div class="ml"><span>ENTRY 3,678.40</span><span style="color:#F04452">SL 3,668.40</span><span style="color:#22D39A">TP2 3,700.40</span></div>
+        <div class="mchart reveal"><svg id="mc1" width="886" height="230"></svg><div class="curtain"></div></div></div>
+      <div class="ui mini" id="mini2"><div class="glow"></div><div class="mh"><span class="pair">XAU/USD</span><span class="side" style="color:#F04452">SELL</span><span class="when">Dec 04 · 5m</span><span class="badge b-green">TP2 ✓</span></div>
+        <div class="ml"><span>ENTRY 3,716.40</span><span style="color:#F04452">SL 3,726.40</span><span style="color:#22D39A">TP2 3,694.40</span></div>
+        <div class="mchart reveal"><svg id="mc2" width="886" height="230"></svg><div class="curtain"></div></div></div>
+    </div>
+    <p id="exnote">أمثلة توضيحية على حركة سعر حقيقية للذهب</p>
+  </div></div></section>
+
+  <!-- S8 filters -->
+  <section id="s8" class="clip" data-start="33.57" data-duration="2.24" data-track-index="1"><div class="cam"><div class="wrap" style="gap:44px">
+    <p id="s8t" class="ar" style="font-size:78px"><span class="w">كل</span><span class="w">إشاراتك…</span><span class="w grad">بمكان</span><span class="w grad">واحد</span></p>
+    <div class="pills" id="pst"><span class="pill">All</span><span class="pill">Pending</span><span class="pill">Open</span><span class="pill" id="pwin">Win</span><span class="pill">Loss</span></div>
+    <div class="pills" id="pas"><span class="pill">Crypto</span><span class="pill">Forex</span><span class="pill">Stocks</span><span class="pill" id="pcom">Commodity</span></div>
+  </div></div></section>
+
+  <!-- S9 CTA -->
+  <section id="s9" class="clip" data-start="35.81" data-duration="2.26" data-track-index="1"><div class="cam"><div class="wrap" style="gap:30px">
+    <p class="ar g9" style="font-size:128px"><span class="w grad">ابعتلي</span><span class="w grad">ع</span><span class="w grad">الخاص</span></p>
+    <p class="ar sub9" style="font-size:62px;color:#DCD6FF"><span class="w">وبفرجيك</span><span class="w">كيف</span><span class="w">تبلش</span></p>
+  </div></div></section>
+
+  <!-- S10 lockup -->
+  <section id="s10" class="clip" data-start="38.07" data-duration="5.53" data-track-index="1"><div class="cam"><div class="wrap" style="gap:26px">
+    <p id="lock1" class="silver">HUSSEIN</p>
+    <p id="lock2" class="silver">TAHHAN</p>
+    <div id="lockline"><span class="bar"></span>THINK BEYOND THE MARKET<span class="bar"></span></div>
+    <div id="lockline2">TRADING / AI / FINANCE</div>
+  </div><p id="disc">محتوى تعليمي · مش نصيحة مالية</p></div></section>
+
+  <div id="streaks" class="full"><i style="top:420px"></i><i style="top:760px"></i><i style="top:1010px"></i><i style="top:1290px"></i><i style="top:1560px"></i></div>
+  <div id="beam"></div>
+  <div id="gflash" class="full"></div>
+  <div id="flash" class="full"></div>
+  <div id="vignette" class="full"></div>
+  <div id="dim" class="full"></div>
+  <div id="breath"></div>
+
+  <audio id="a-music" src="audio/music.wav" data-start="0" data-duration="43.6" data-track-index="10" data-volume="0.9"></audio>
+  <audio id="a1" src="audio/sfx-hit.wav" data-start="0" data-duration="1.2" data-track-index="11" data-volume="0.55"></audio>
+  <audio id="a2" src="audio/sfx-click.mp3" data-start="0.93" data-duration="0.5" data-track-index="12" data-volume="0.45"></audio>
+  <audio id="a3" src="audio/sfx-click.mp3" data-start="1.5" data-duration="0.5" data-track-index="13" data-volume="0.45"></audio>
+  <audio id="a4" src="audio/sfx-glitch.mp3" data-start="2.25" data-duration="0.45" data-track-index="14" data-volume="0.5"></audio>
+  <audio id="a5" src="audio/sfx-whoosh.mp3" data-start="2.84" data-duration="1.5" data-track-index="15" data-volume="0.45"></audio>
+  <audio id="a6" src="audio/sfx-sub.wav" data-start="3.75" data-duration="1.8" data-track-index="16" data-volume="0.9"></audio>
+  <audio id="a7" src="audio/sfx-hit.wav" data-start="3.75" data-duration="1.2" data-track-index="17" data-volume="0.6"></audio>
+  <audio id="a8" src="audio/sfx-whoosh2.mp3" data-start="5.85" data-duration="1.5" data-track-index="18" data-volume="0.45"></audio>
+  <audio id="a9" src="audio/sfx-hit.wav" data-start="6.0" data-duration="1.2" data-track-index="19" data-volume="0.6"></audio>
+  <audio id="a10" src="audio/sfx-riser.mp3" data-start="7.25" data-duration="2.5" data-track-index="20" data-volume="0.7"></audio>
+  <audio id="a11" src="audio/sfx-sub.wav" data-start="9.75" data-duration="1.8" data-track-index="21" data-volume="1"></audio>
+  <audio id="a12" src="audio/sfx-hit.wav" data-start="9.75" data-duration="1.2" data-track-index="22" data-volume="0.85"></audio>
+  <audio id="a13" src="audio/sfx-click.mp3" data-start="10.5" data-duration="0.5" data-track-index="23" data-volume="0.4"></audio>
+  <audio id="a14" src="audio/sfx-click.mp3" data-start="11.25" data-duration="0.5" data-track-index="24" data-volume="0.4"></audio>
+  <audio id="a15" src="audio/sfx-click.mp3" data-start="11.99" data-duration="0.5" data-track-index="25" data-volume="0.4"></audio>
+  <audio id="a16" src="audio/sfx-click.mp3" data-start="12.75" data-duration="0.5" data-track-index="26" data-volume="0.4"></audio>
+  <audio id="a17" src="audio/sfx-whoosh.mp3" data-start="15.61" data-duration="1.5" data-track-index="27" data-volume="0.5"></audio>
+  <audio id="a18" src="audio/sfx-whoosh2.mp3" data-start="16.51" data-duration="1.2" data-track-index="28" data-volume="0.35"></audio>
+  <audio id="a19" src="audio/sfx-whoosh2.mp3" data-start="17.25" data-duration="1.2" data-track-index="29" data-volume="0.35"></audio>
+  <audio id="a20" src="audio/sfx-whoosh2.mp3" data-start="18.76" data-duration="1.2" data-track-index="30" data-volume="0.35"></audio>
+  <audio id="a21" src="audio/sfx-whoosh2.mp3" data-start="19.5" data-duration="1.2" data-track-index="31" data-volume="0.35"></audio>
+  <audio id="a22" src="audio/sfx-hit.wav" data-start="21.76" data-duration="1.2" data-track-index="32" data-volume="0.6"></audio>
+  <audio id="a23" src="audio/sfx-sub.wav" data-start="23.24" data-duration="1.8" data-track-index="33" data-volume="0.85"></audio>
+  <audio id="a24" src="audio/sfx-hit.wav" data-start="23.24" data-duration="1.2" data-track-index="34" data-volume="0.7"></audio>
+  <audio id="a25" src="audio/sfx-sub.wav" data-start="25.5" data-duration="1.8" data-track-index="35" data-volume="0.95"></audio>
+  <audio id="a26" src="audio/sfx-hit.wav" data-start="25.5" data-duration="1.2" data-track-index="36" data-volume="0.8"></audio>
+  <audio id="a27" src="audio/sfx-glitch.mp3" data-start="26.26" data-duration="0.45" data-track-index="37" data-volume="0.45"></audio>
+  <audio id="a28" src="audio/sfx-whoosh.mp3" data-start="28.39" data-duration="1.5" data-track-index="38" data-volume="0.45"></audio>
+  <audio id="a29" src="audio/sfx-hit.wav" data-start="29.81" data-duration="1.2" data-track-index="39" data-volume="0.55"></audio>
+  <audio id="a30" src="audio/sfx-whoosh2.mp3" data-start="29.71" data-duration="1.5" data-track-index="40" data-volume="0.45"></audio>
+  <audio id="a31" src="audio/sfx-hit.wav" data-start="31.31" data-duration="1.2" data-track-index="41" data-volume="0.55"></audio>
+  <audio id="a32" src="audio/sfx-whoosh.mp3" data-start="33.42" data-duration="1.5" data-track-index="42" data-volume="0.45"></audio>
+  <audio id="a33" src="audio/sfx-click.mp3" data-start="35.06" data-duration="0.5" data-track-index="43" data-volume="0.45"></audio>
+  <audio id="a34" src="audio/sfx-sub.wav" data-start="35.81" data-duration="1.8" data-track-index="44" data-volume="0.85"></audio>
+  <audio id="a35" src="audio/sfx-whoosh2.mp3" data-start="37.97" data-duration="1.5" data-track-index="45" data-volume="0.5"></audio>
+  <audio id="a36" src="audio/sfx-sub.wav" data-start="38.07" data-duration="1.8" data-track-index="46" data-volume="0.9"></audio>
+</div>
+
+<script>
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const el = (svg, tag, a) => { const e = document.createElementNS(SVGNS, tag); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  const lbl = (svg, x, y, t, c, anchor = "start", size = 15) => { const e = el(svg, "text", { x, y, fill: c, "font-size": size, "font-family": "Space Grotesk", "font-weight": 700, "text-anchor": anchor, "letter-spacing": "1.5" }); e.textContent = t; return e; };
+  const fmt = (v) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // draws real candles + levels; returns geometry for animation
+  function drawTrade(svg, T, W, H, labelW, showLabels, lv) {
+    lv = lv || svg; const grp = (id) => lv === svg ? svg : el(lv, "g", { id });
+    const c = T.c, lo = Math.min(...c.map(k => k[2]), T.sl, T.tp2) - 2, hi = Math.max(...c.map(k => k[1]), T.sl, T.tp2) + 2;
+    const y = (v) => 14 + (hi - v) / (hi - lo) * (H - 28);
+    const x0 = 6, x1 = W - labelW, step = (x1 - x0) / c.length, bw = Math.max(3, step * 0.62), X = (i) => x0 + i * step + step / 2;
+    const ex = X(T.ei);
+    el(grp("hz0"), "rect", { x: ex, y: y(Math.max(T.sl, T.entry)), width: x1 - ex, height: Math.abs(y(T.sl) - y(T.entry)), fill: "rgba(240,68,82,0.10)" });
+    el(grp("hz1"), "rect", { x: ex, y: y(Math.max(T.entry, T.tp2)), width: x1 - ex, height: Math.abs(y(T.tp2) - y(T.entry)), fill: "rgba(34,211,154,0.09)" });
+    const ema = (arr, col) => el(svg, "polyline", { points: arr.map((v, i) => `${X(i)},${y(v)}`).join(" "), fill: "none", stroke: col, "stroke-width": 2.4, opacity: 0.85 });
+    ema(T.e20, "#8C78FF"); ema(T.e50, "#5B8CFF");
+    c.forEach((k, i) => { const [o, h, l, cl] = k, up = cl >= o, col = up ? "#22D39A" : "#F04452";
+      el(svg, "line", { x1: X(i), x2: X(i), y1: y(h), y2: y(l), stroke: col, "stroke-width": 1.6 });
+      el(svg, "rect", { x: X(i) - bw / 2, y: y(Math.max(o, cl)), width: bw, height: Math.max(1.5, Math.abs(y(o) - y(cl))), fill: col, rx: 1 }); });
+    [[T.sl, "#F04452", "6 5", "SL"], [T.entry, "#B3A5FF", "", "ENTRY"], [T.tp1, "#22D39A", "6 5", "TP1"], [T.tp2, "#22D39A", "", "TP2"]].forEach(([v, col, d, t], i) => {
+      const g = grp("hl" + i);
+      el(g, "line", { x1: ex, x2: x1, y1: y(v), y2: y(v), stroke: col, "stroke-width": 2, "stroke-dasharray": d });
+      if (showLabels) lbl(g, x1 + 10, y(v) + 5, `${t} ${fmt(v)}`, col, "start", 15); else lbl(g, x1 + 8, y(v) + 5, t, col, "start", 14); });
+    el(grp("hdot"), "circle", { cx: ex, cy: y(T.entry), r: 7, fill: "#fff", stroke: "#6348FF", "stroke-width": 3 });
+    return { X, y, ex, x1 };
+  }
+  const H = TRADES.hero, G = drawTrade(document.getElementById("hero"), H, 900, 420, 150, true, document.getElementById("herolv"));
+  drawTrade(document.getElementById("mc1"), TRADES.m1, 886, 230, 60, false);
+  drawTrade(document.getElementById("mc2"), TRADES.m2, 886, 230, 60, false);
+  const st1 = document.getElementById("st1"), st2 = document.getElementById("st2");
+  st1.style.left = (G.X(H.h1) - 70) + "px"; st1.style.top = (G.y(H.tp1) + 14) + "px";
+  st2.style.left = Math.min(G.X(H.h2) - 90, 900 - 230) + "px"; st2.style.top = (G.y(H.tp2) - 50) + "px";
+
+  // ================= timeline =================
+  window.__timelines = window.__timelines || {};
+  const tl = gsap.timeline({ paused: true });
+  const NB = [0.0, 0.93, 1.5, 2.25, 2.99, 3.75, 4.49, 5.25, 6.0, 6.75, 7.49, 8.25, 9.0, 9.75, 10.5, 11.25, 11.99, 12.75, 13.5, 14.25, 15.0, 15.76, 16.51, 17.25, 18.0, 18.76, 19.5, 20.25, 20.99, 21.76, 22.5, 23.24, 24.0, 24.76, 25.5, 26.26, 27.0, 27.75, 28.49, 29.07, 29.81, 30.56, 31.31, 32.06, 32.81, 33.57, 34.32, 35.06, 35.81, 36.57, 37.32, 38.07, 38.99, 39.75, 40.49, 41.25, 42.0, 42.75, 43.49, 44.25, 45.0, 45.75], TOTAL = 43.6, SIL = [9.25, 9.75];
+  const b = (i) => NB[i];
+  const EX = "expo.out", P4 = "power4.out", BK = "back.out(2)", CI = "circ.out", NI = { immediateRender: false };
+  const words = (sel, t, stagger = 0.06, from = { y: 70, opacity: 0, filter: "blur(10px)" }) =>
+    tl.fromTo(sel, from, { y: 0, x: 0, scale: 1, rotation: 0, opacity: 1, filter: "blur(0px)", duration: 0.42, ease: P4, stagger }, t);
+  const slam = (sel, t, s = 2.6, d = 0.4) => tl.fromTo(sel, { scale: s, opacity: 0, filter: "blur(18px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: d, ease: EX }, t);
+  const shake = (sel, t, a = 18) => tl.to(sel, { keyframes: [{ x: -a, y: a * 0.4, duration: 0.035 }, { x: a * 0.8, y: -a * 0.5, duration: 0.035 }, { x: -a * 0.5, y: a * 0.3, duration: 0.035 }, { x: a * 0.25, y: 0, duration: 0.035 }, { x: 0, y: 0, duration: 0.035 }] }, t);
+  const flash = (t, o = 0.75, d = 0.32, sel = "#flash") => tl.fromTo(sel, { opacity: o }, { opacity: 0, duration: d, ease: "power2.out", ...NI }, t);
+  const zoomOut = (scope, t, d = 0.2) => tl.to(`${scope} .wrap`, { scale: 1.7, opacity: 0, filter: "blur(14px)", duration: d, ease: "power3.in" }, t);
+  const whipOut = (scope, t, dir = -1, d = 0.2) => tl.to(`${scope} .wrap`, { x: dir * 700, opacity: 0, filter: "blur(16px)", duration: d, ease: "power3.in" }, t);
+  const streaks = (t) => { tl.fromTo("#streaks", { opacity: 1 }, { opacity: 0, duration: 0.35, ease: "power1.in", ...NI }, t);
+                           tl.fromTo("#streaks i", { x: -1500 }, { x: 1300, duration: 0.35, ease: "power2.in", stagger: 0.03, ...NI }, t); };
+  const rgbSplit = (scope, t, a = 46, d = 0.45) => {
+    tl.fromTo(`${scope} .rgb .r`, { opacity: 0.95, x: -a, y: 6 }, { opacity: 0, x: 0, y: 0, duration: d, ease: EX, ...NI }, t);
+    tl.fromTo(`${scope} .rgb .b`, { opacity: 0.95, x: a, y: -6 }, { opacity: 0, x: 0, y: 0, duration: d, ease: EX, ...NI }, t); };
+  const count = (sel, to, t, d, dec = 0, from = 0) => { const o = { v: from }; const e = document.querySelector(sel);
+    tl.to(o, { v: to, duration: d, ease: "power3.out", onUpdate: () => { e.textContent = dec === 2 ? fmt(o.v) : o.v.toFixed(dec); } }, t); };
+  const glowPing = (sel, t) => tl.fromTo(sel, { opacity: 1 }, { opacity: 0, duration: 0.5, ease: "power2.out", ...NI }, t);
+
+  tl.fromTo("#grid", { y: 0 }, { y: -900, duration: TOTAL, ease: "none" }, 0);
+  NB.filter((x) => x < TOTAL - 1 && (x < SIL[0] - 0.05 || x > SIL[1] - 0.05)).forEach((x) => tl.fromTo("#pulse", { opacity: 0.6, scale: 1.08 }, { opacity: 0.18, scale: 1, duration: 0.5, ease: "power2.out", ...NI }, x));
+
+  // S1 hook (b0–b4)
+  words("#s1a .w", b(0), 0.06, { scale: 2.4, opacity: 0, filter: "blur(16px)" }); flash(b(0), 0.55, 0.25); shake("#s1 .cam", b(0) + 0.02, 14);
+  tl.fromTo("#s1 .chip.buy", { x: -700, opacity: 0, filter: "blur(18px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.4, ease: EX }, b(1)); shake("#s1 .cam", b(1) + 0.02, 12);
+  tl.fromTo("#s1 .chip.sell", { x: 700, opacity: 0, filter: "blur(18px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.4, ease: EX }, b(2)); shake("#s1 .cam", b(2) + 0.02, 12);
+  tl.fromTo("#strike", { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power3.inOut" }, b(3)); flash(b(3), 0.4, 0.2); shake("#s1 .cam", b(3) + 0.25, 16);
+  tl.to("#s1 .chip", { opacity: 0.35, duration: 0.3 }, b(3) + 0.3);
+  zoomOut("#s1", b(4) - 0.2, 0.18);
+
+  // S2 (b4–b8)
+  words("#s2a .w", b(4), 0, { x: -400, opacity: 0, filter: "blur(16px)" });
+  slam("#s2b .w", b(5), 2.8, 0.45); flash(b(5), 0.9, 0.45); shake("#s2 .cam", b(5) + 0.02, 26);
+  tl.fromTo("#arc1", { opacity: 0, y: 260, scaleX: 0.5 }, { opacity: 1, y: 0, scaleX: 1, duration: 0.6, ease: EX }, b(5));
+  words("#s2c .w", b(6), 0, { y: 120, opacity: 0, filter: "blur(14px)" }); shake("#s2 .cam", b(6) + 0.02, 12);
+  tl.fromTo("#s2 .wrap", { scale: 1 }, { scale: 1.06, duration: b(8) - b(6), ease: "none" }, b(6));
+  tl.to("#arc1", { opacity: 0, y: 160, duration: 0.5, ease: "power2.in" }, b(7) + 0.3);
+  zoomOut("#s2", b(8) - 0.2, 0.18);
+
+  // S3 title (b8–b12) then silence → drop at b13
+  tl.fromTo("#plate", { scale: 0.3, opacity: 0, filter: "blur(20px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.45, ease: EX }, b(8));
+  rgbSplit("#s3", b(8), 70, 0.55); shake("#s3 .cam", b(8) + 0.02, 20); flash(b(8), 0.5, 0.25);
+  tl.fromTo("#newb", { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: BK }, b(9));
+  tl.fromTo("#plate .tag", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: P4 }, b(9));
+  tl.fromTo("#sweep", { x: -400 }, { x: 1300, duration: 0.6, ease: "power2.inOut" }, b(9) + 0.1);
+  rgbSplit("#s3", b(10), 30, 0.3);
+  words("#s3ar .w", b(10), 0.06);
+  tl.fromTo("#s3 .wrap", { scale: 1 }, { scale: 1.05, duration: b(12) - b(10), ease: "none" }, b(10));
+  tl.to("#dim", { opacity: 1, duration: 0.06 }, SIL[0]);
+  tl.fromTo("#breath", { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 0.4, ease: "power2.inOut", ...NI }, SIL[0] + 0.03);
+
+  // S4 DROP: hero card builds (b13–b21)
+  const D = b(13);
+  tl.to("#dim", { opacity: 0, duration: 0.04 }, D); tl.to("#breath", { opacity: 0, duration: 0.04 }, D);
+  flash(D, 1, 0.55); shake("#s4 .cam", D + 0.01, 30); shake("#bgcam", D + 0.01, 24); streaks(D);
+  tl.fromTo("#sig", { scale: 2.2, rotationX: 30, opacity: 0, filter: "blur(24px)", transformPerspective: 1400 }, { scale: 1, rotationX: 0, opacity: 1, filter: "blur(0px)", duration: 0.45, ease: EX }, D);
+  tl.fromTo("#s4 .label", { opacity: 0 }, { opacity: 1, duration: 0.3 }, D + 0.15);
+  tl.fromTo("#hcur", { x: 0 }, { x: G.ex + 10, duration: b(15) - D, ease: "power2.inOut" }, D + 0.2);
+  [[1, "#v1", H.entry], [2, "#v2", H.sl], [3, "#v3", H.tp1], [4, "#v4", H.tp2]].forEach(([n, id, v], i) => {
+    const t = b(14 + i);
+    tl.fromTo(`#sig .lvl:nth-child(${n})`, { y: 50, opacity: 0, scale: 1.2 }, { y: 0, opacity: 1, scale: 1, duration: 0.35, ease: BK }, t);
+    count(id, v, t, 0.6, 2, v - 60); shake("#s4 .cam", t + 0.02, 8);
+    const lsel = ["#hl1, #hdot", "#hl0, #hz0", "#hl2", "#hl3, #hz1"][i];
+    tl.fromTo(lsel, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, t);
+    tl.fromTo(`#hl${[1, 0, 2, 3][i]} line`, { attr: { "stroke-width": 6 } }, { attr: { "stroke-width": 2 }, duration: 0.5, ease: P4 }, t); });
+  // Arabic caption words on the same beats
+  words("#s4ar .w", b(14), 0.375);
+  tl.fromTo("#sig", { rotationY: -4 }, { rotationY: 4, duration: b(21) - b(14), ease: "sine.inOut", transformPerspective: 1400, ...NI }, b(14));
+  glowPing("#sig .glow", b(18));
+  tl.to("#s4 .wrap", { x: -1100, opacity: 0, filter: "blur(16px)", duration: 0.2, ease: "power3.in" }, b(21) - 0.2); streaks(b(21) - 0.18);
+
+  // S5 WHY (b21–b29)
+  words("#s5t .w", b(21), 0.07, { scale: 2, opacity: 0, filter: "blur(14px)" }); flash(b(21), 0.5, 0.25); shake("#s5 .cam", b(21) + 0.02, 14);
+  [0, 1, 2, 3].forEach((i) => { const t = b(22 + i * 1.5 | 0) + (i % 2 ? 0.375 : 0);
+    tl.fromTo(`#s5 .wcard:nth-child(${i + 1})`, { rotationY: i % 2 ? -70 : 70, x: i % 2 ? 300 : -300, opacity: 0, filter: "blur(16px)", transformPerspective: 1400 },
+      { rotationY: 0, x: 0, opacity: 1, filter: "blur(0px)", duration: 0.45, ease: EX }, b(22 + i * 1.5 | 0));
+    glowPing(`#s5 .wcard:nth-child(${i + 1}) .glow`, b(22 + i * 1.5 | 0)); shake("#s5 .cam", b(22 + i * 1.5 | 0) + 0.02, 8); });
+  count("#rsiv", H.rsi, b(23), 0.7, 1, 70);
+  tl.fromTo("#s5 .wrap", { scale: 1 }, { scale: 1.04, duration: b(29) - b(27), ease: "none" }, b(27));
+  zoomOut("#s5", b(29) - 0.2, 0.18);
+
+  // S6 RESULT: card returns, rest of chart plays out (b29–b37)
+  tl.set("#s4 .wrap", { x: 0, opacity: 1, filter: "blur(0px)" }, b(29));
+  tl.set("#s4ar", { opacity: 0 }, b(29));
+  tl.fromTo("#sig", { scale: 0.6, opacity: 0, filter: "blur(20px)" }, { scale: 0.94, opacity: 1, filter: "blur(0px)", duration: 0.4, ease: EX, ...NI }, b(29));
+  tl.fromTo("#s4 .label", { opacity: 1 }, { opacity: 0, duration: 0.01, ...NI }, b(29));
+  words("#s6t .w", b(29), 0.07); shake("#s4 .cam", b(29) + 0.02, 12); flash(b(29), 0.4, 0.2);
+  const rx = (i) => G.X(i) + 6, tH1 = b(31), tH2 = b(34);
+  tl.fromTo("#hcur", { x: G.ex + 10 }, { x: rx(H.h1), duration: tH1 - b(30), ease: "power1.in", ...NI }, b(30));
+  tl.fromTo("#hcur", { x: rx(H.h1) }, { x: rx(H.h2), duration: tH2 - tH1, ease: "power1.inOut", ...NI }, tH1);
+  tl.fromTo("#hcur", { x: rx(H.h2) }, { x: 902, duration: 0.6, ease: "power2.out", ...NI }, tH2);
+  const clk = document.getElementById("clock"), co = { m: 0 };
+  tl.to(co, { m: H.mins2, duration: tH2 - b(30), ease: "none", onUpdate: () => { const m = 15 * 60 + 40 + Math.round(co.m / 5) * 5; clk.textContent = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}  ·  +${Math.round(co.m / 5) * 5} min`; } }, b(30));
+  [[tH1, "#st1", "#ok1", 3], [tH2, "#st2", "#ok2", 4]].forEach(([t, st, ok, n]) => {
+    tl.fromTo(st, { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: EX }, t);
+    tl.fromTo(ok, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: BK }, t);
+    tl.fromTo(`#sig .lvl:nth-child(${n})`, { scale: 1.18 }, { scale: 1, duration: 0.4, ease: P4, ...NI }, t);
+    flash(t, 0.9, 0.5, "#gflash"); shake("#s4 .cam", t + 0.01, 18); });
+  tl.fromTo("#resline .rpill", { y: 80, opacity: 0, scale: 1.4 }, { y: 0, opacity: 1, scale: 1, duration: 0.4, ease: EX, stagger: 0.75 }, b(35));
+  shake("#s4 .cam", b(36) + 0.02, 10);
+  tl.to(["#s4 .wrap", "#s6 .wrap"], { scale: 1.7, opacity: 0, filter: "blur(14px)", duration: 0.18, ease: "power3.in" }, b(37) - 0.2);
+
+  // S7 more examples (b37–b45)
+  words("#s7t .w", b(37), 0.06, { y: 90, opacity: 0, filter: "blur(14px)" }); flash(b(37), 0.5, 0.25);
+  [["#mini1", 38, -1], ["#mini2", 40, 1]].forEach(([m, bi, dir]) => {
+    tl.fromTo(m, { x: dir * 1100, rotationY: dir * -35, filter: "blur(20px)", transformPerspective: 1400 }, { x: 0, rotationY: 0, filter: "blur(0px)", duration: 0.45, ease: EX }, b(bi));
+    tl.fromTo(`${m} .curtain`, { x: 0 }, { x: 890, duration: b(bi + 2) - b(bi) - 0.2, ease: "power1.inOut" }, b(bi) + 0.2);
+    tl.fromTo(`${m} .badge`, { scale: 2.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: EX }, b(bi + 2));
+    glowPing(`${m} .glow`, b(bi + 2)); flash(b(bi + 2), 0.6, 0.4, "#gflash"); shake("#s7 .cam", b(bi) + 0.02, 10); });
+  tl.fromTo("#exnote", { opacity: 0 }, { opacity: 1, duration: 0.4 }, b(39));
+  whipOut("#s7", b(45) - 0.2, 1, 0.17); streaks(b(45) - 0.18);
+
+  // S8 filters (b45–b48)
+  words("#s8t .w", b(45), 0.05); shake("#s8 .cam", b(45) + 0.02, 12);
+  tl.fromTo("#pst .pill", { y: 60, opacity: 0, scale: 0.6 }, { y: 0, opacity: 1, scale: 1, duration: 0.3, ease: BK, stagger: 0.06 }, b(45) + 0.2);
+  tl.fromTo("#pas .pill", { y: 60, opacity: 0, scale: 0.6 }, { y: 0, opacity: 1, scale: 1, duration: 0.3, ease: BK, stagger: 0.06 }, b(46));
+  tl.fromTo("#pwin", { backgroundColor: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.14)", color: "#C9CBDA" }, { backgroundColor: "rgba(34,211,154,0.25)", borderColor: "#22D39A", color: "#FFFFFF", duration: 0.2, ...NI }, b(47));
+  tl.fromTo("#pcom", { backgroundColor: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.14)", color: "#C9CBDA" }, { backgroundColor: "rgba(99,72,255,0.35)", borderColor: "#8C78FF", color: "#FFFFFF", duration: 0.2, ...NI }, b(47) + 0.375);
+  tl.fromTo("#pwin, #pcom", { scale: 1.2 }, { scale: 1, duration: 0.3, ease: P4, stagger: 0.375, ...NI }, b(47));
+  zoomOut("#s8", b(48) - 0.2, 0.17);
+
+  // S9 CTA (b48–b51)
+  tl.fromTo("#s9 .g9 .w", { scale: 2.6, opacity: 0, filter: "blur(18px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.4, ease: EX, stagger: 0.1 }, b(48));
+  shake("#s9 .cam", b(48) + 0.02, 16); flash(b(48), 0.6, 0.3);
+  words("#s9 .sub9 .w", b(49), 0.07);
+  tl.fromTo("#s9 .wrap", { scale: 1 }, { scale: 1.05, duration: b(51) - b(49), ease: "none" }, b(49));
+  zoomOut("#s9", b(51) - 0.2, 0.17);
+
+  // S10 lockup (b51 → end)
+  const L = b(51);
+  tl.fromTo("#beam", { opacity: 1, x: -400 }, { opacity: 1, x: 1300, duration: 0.7, ease: "power2.inOut", ...NI }, L);
+  tl.to("#beam", { opacity: 0, duration: 0.1 }, L + 0.7);
+  tl.fromTo("#lock1", { opacity: 0, x: -200, filter: "blur(16px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.5, ease: EX }, L + 0.1);
+  tl.fromTo("#lock2", { opacity: 0, x: 200, filter: "blur(16px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.5, ease: EX }, L + 0.3);
+  shake("#s10 .cam", L + 0.02, 14);
+  tl.fromTo("#lockline", { opacity: 0, scaleX: 0.4 }, { opacity: 1, scaleX: 1, duration: 0.5, ease: EX }, b(52));
+  tl.fromTo("#lockline2", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5, ease: P4 }, b(53));
+  tl.fromTo("#disc", { opacity: 0 }, { opacity: 1, duration: 0.5 }, b(53));
+  tl.fromTo("#s10 .wrap", { scale: 1 }, { scale: 1.05, duration: TOTAL - b(52), ease: "none" }, b(52));
+  tl.to("#dim", { opacity: 1, duration: 0.8, ease: "power1.in" }, TOTAL - 0.85);
+
+  window.__timelines["main"] = tl;
+</script>
+</body>
+</html>
