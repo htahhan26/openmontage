@@ -19,3 +19,11 @@ No screenshots: every product window is rebuilt as native animated HTML/SVG (det
 | 23.45 | HUSSEIN TAHHAN lockup | light beam reveal, THINK BEYOND THE MARKET |
 
 Voice-ready: when Hussein records VO, keep beats; duck music under VO and stretch S4/S6/S8 holds to the read.
+
+## v4 — readability pass (44.5s)
+User feedback: shots too fast to read. Same edit/style; each scene now holds 3–7 beats
+(80 BPM trap grid) via a beat-snapped time-warp `W()` applied to every timeline position.
+Entrances/hits stay on the beat; exits stay anchored to scene ends. Silence + blackout
+before the GO Signals drop at 24.45–24.95s. Lockup holds 1.6s longer at the end.
+Scene starts: s1 0 · s2 3.57 · s3 6.42 · s4 9.19 · s5 14.45 · s6 18.95 · s7 22.69 ·
+s8 24.95 · s9 29.45 · montage 33.2–36.9 · CTA 36.96 · lockup 39.2 → 44.55.
