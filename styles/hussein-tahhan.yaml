@@ -1,0 +1,124 @@
+# Hussein Tahhan — personal brand. Default style for ALL of Hussein's videos.
+# Reference board: assets/brand/hussein-tahhan/identity-board.png
+identity:
+  name: "Hussein Tahhan"
+  category: motion-graphics
+  mood: cinematic, intelligent, confident, premium fintech
+  pace: fast
+  best_for: "Trading / AI / finance reels, GO OS feature showcases, educational shorts (Arabic narration, English titles)"
+
+taste_profile:
+  design_read: "Premium dark fintech cinema: midnight field, controlled violet/blue light, glass UI cards, precise kinetic type. Think Beyond The Market."
+  visual_variance: 6
+  motion_intensity: 7
+  information_density: 5
+  palette_discipline: "Midnight Navy field; Electric Violet is THE accent; Neon Blue only as secondary light; Signal Red / green only for market meaning (loss/win), never decoration."
+  layout_variation: "Alternate full-bleed kinetic-type hooks, floating glass UI screenshots in 3D tilt, data-card triplets, and candlestick/chart moments."
+  reference_strategy: "Match the identity board: light sweep logo reveal, slanted parallelogram title plates, glowing violet arcs, glass data cards."
+  anti_patterns:
+    - "clutter, more than one focal point per beat"
+    - "cheap neon overload, rainbow gradients, lens-flare spam"
+    - "generic stock templates, emoji, clip-art icons"
+    - "Arabic set in a Latin font or English in an Arabic font"
+    - "translating product/feature names into Arabic"
+  quality_gates:
+    - "Every frame reads as one system with the identity board."
+    - "Hook lands in the first 1.5 seconds."
+    - "English titles stay English; Arabic carries the explanation."
+
+visual_language:
+  color_palette:
+    primary: ["#080814", "#111A2E"]
+    accent: ["#6348FF", "#3138FF"]
+    background: "#080814"
+    text: "#F0F2F8"
+    muted: "#8A90A8"
+  composition: "centered hero + asymmetric 9:16 stacks; safe zones for Reels UI (top 220px, bottom 380px at 1080x1920); one focal object per beat"
+  texture: "deep navy gradient field, soft volumetric violet glow arcs, faint grid/particle wave, frosted-glass cards with 1px violet-blue gradient borders"
+
+typography:
+  headings:
+    font: "Space Grotesk"
+    weight: 700
+    tracking: "0.02em"
+  body:
+    font: "IBM Plex Sans Arabic"
+    weight: 500
+    line_height: 1.5
+  code:
+    font: "JetBrains Mono"
+    weight: 400
+  stat_card:
+    font: "Space Grotesk"
+    weight: 700
+    size_multiplier: 3.4
+  scale_system: "perfect_fourth"
+  weight_matrix:
+    title: 700
+    heading: 700
+    body: 500
+    caption: 500
+
+motion:
+  transitions: [light-sweep, slide-up, zoom-through, glitch-cut]
+  animation_style: "snappy ease-out (cubic-bezier 0.16,1,0.3,1), light sweeps across type, kinetic word-by-word Arabic reveals, subtle 3D parallax on UI cards"
+  pacing_rules:
+    min_scene_hold_seconds: 1.2
+    max_scene_hold_seconds: 5
+    text_card_hold_seconds: 1.8
+    stat_card_hold_seconds: 1.6
+    transition_duration_seconds: 0.35
+  entrance: "light sweep reveal or slide-up 24px with blur-to-sharp"
+  exit: "fast fade-through-violet or push"
+
+audio:
+  voice_style: "Palestinian Arabic, confident, energetic, direct; short punchy sentences"
+  music_mood: "dark cinematic electronic, tight pulse, modern trap-tech low end"
+  music_volume: 0.14
+  sfx_style: "whoosh on light sweeps, glitch ticks on cuts, deep sub hit on logo/stat reveals, UI clicks on screenshots"
+  ducking_threshold_db: -6
+
+asset_generation:
+  image_prompt_prefix: "premium dark fintech cinematic frame, midnight navy #080814 background, electric violet #6348FF and neon blue #3138FF volumetric light arcs, glass UI, clean, "
+  image_negative_prompt: "cluttered, cheap neon, rainbow, cartoon, watermark, stock template, low contrast, light background"
+  diagram_style: "thin glowing violet lines on midnight navy, glass nodes, Space Grotesk labels"
+  consistency_anchors:
+    - "Midnight Navy #080814 field with violet light arc"
+    - "Electric Violet #6348FF accent, Neon Blue #3138FF secondary"
+    - "Space Grotesk English titles, IBM Plex Sans Arabic explanation"
+    - "Slanted parallelogram title plate with gradient border"
+    - "HUSSEIN TAHHAN signature lockup end card: THINK BEYOND THE MARKET"
+
+overlays:
+  stat_card:
+    bg: "rgba(17,26,46,0.72)"
+    border: "linear-gradient(135deg,#6348FF,#3138FF)"
+    radius: 22
+    shadow: "0 0 40px rgba(99,72,255,0.35)"
+  key_term:
+    bg: "rgba(99,72,255,0.18)"
+    text: "#F0F2F8"
+    radius: 8
+  code_block:
+    bg: "#111A2E"
+    text: "#F0F2F8"
+    highlight: "#6348FF"
+
+quality_rules:
+  - "Minimum contrast ratio 4.5:1 for all text"
+  - "Max two accent colors on screen (violet + blue); red/green only for P&L meaning"
+  - "English: product names, titles, numbers, labels. Arabic: narration and explanatory captions"
+  - "Blur or replace personal data (names, balances, other members) in UI captures"
+  - "Always end with the HUSSEIN TAHHAN signature lockup"
+
+chart_palette:
+  - "#6348FF"
+  - "#3138FF"
+  - "#22D39A"
+  - "#F04452"
+  - "#F0F2F8"
+
+color_rules:
+  harmony_type: "analogous"
+  contrast_validation: true
+  colorblind_safe: false
