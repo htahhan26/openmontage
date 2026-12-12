@@ -9,10 +9,12 @@ SRC, OUT, W, H = "composition/public/aroll_base.mp4", "composition/public/aroll.
 INNER_LIP = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95]
 WHITEN = dict(b_pull=0.72, a_pull=0.4, lift=11.0)   # yellow removal, pink/red removal, brightness lift
 # Grade: gentle S-curve, cool shadows / neutral-warm skin, tame magenta cast, light clarity
-GRADE = ("curves=master='0/0 0.06/0.035 0.25/0.215 0.5/0.505 0.8/0.84 1/0.985',"
-         "selectivecolor=reds='0 -0.07 0.04 0':magentas='0 -0.12 0 0':blues='0.04 0 0 0',"
-         "colorbalance=rs=-0.03:gs=0.0:bs=0.05:rm=-0.015:gm=0.01:bm=0.0:rh=0.02:gh=0.01:bh=-0.01,"
-         "eq=saturation=0.96:contrast=1.03,unsharp=5:5:0.45:5:5:0.0")
+# Grade v2: skin stays at its true hue (no warm push), contrast + depth, cool shadows only,
+# tame the purple wall, then contrast-adaptive sharpening for clarity.
+GRADE = ("curves=master='0/0 0.06/0.035 0.25/0.225 0.5/0.52 0.8/0.85 1/0.985',"
+         "selectivecolor=reds='0 -0.02 -0.07 0':yellows='0 0 -0.1 0':magentas='0 -0.12 0 0',"
+         "colorbalance=bs=0.04:rs=-0.02:rm=-0.005:bm=0.02:rh=0.0:gh=0.0:bh=0.015,"
+         "eq=saturation=0.97,cas=strength=0.55,unsharp=5:5:0.35:5:5:0.0")
 
 lm = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
     base_options=BaseOptions(model_asset_path="assets/models/face_landmarker.task"),
