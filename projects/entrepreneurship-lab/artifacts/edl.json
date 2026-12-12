@@ -1,0 +1,64 @@
+{
+ "source": "source/raw.mov",
+ "fps": 30,
+ "segments": [
+  {
+   "id": "A1",
+   "src_in": 0.38,
+   "src_out": 15.97,
+   "note": "Hook + the four worlds",
+   "out_in": 0.0,
+   "out_out": 15.59
+  },
+  {
+   "id": "A2",
+   "src_in": 16.25,
+   "src_out": 21.1,
+   "note": "The problem: where do I start? (0.28s breath trimmed)",
+   "out_in": 15.59,
+   "out_out": 20.44
+  },
+  {
+   "id": "B",
+   "src_in": 24.92,
+   "src_out": 36.5,
+   "note": "The solution: LAB, 3 days, from zero (3.8s dead air removed)",
+   "out_in": 20.44,
+   "out_out": 32.02
+  },
+  {
+   "id": "C",
+   "src_in": 45.93,
+   "src_out": 49.32,
+   "note": "100% free (redundant 4-worlds recap 39.8-44.5 cut)",
+   "out_in": 32.02,
+   "out_out": 35.41
+  },
+  {
+   "id": "D",
+   "src_in": 49.55,
+   "src_out": 54.33,
+   "note": "Online, from anywhere",
+   "out_in": 35.41,
+   "out_out": 40.19
+  },
+  {
+   "id": "E",
+   "src_in": 54.4,
+   "src_out": 60.25,
+   "note": "Dates + final-day prize",
+   "out_in": 40.19,
+   "out_out": 46.04
+  },
+  {
+   "id": "F",
+   "src_in": 64.98,
+   "src_out": 70.88,
+   "note": "Closing line + CTA (4.7s dead air removed)",
+   "out_in": 46.04,
+   "out_out": 51.94
+  }
+ ],
+ "end_card_seconds": 4.5,
+ "speech_duration": 51.94
+}

@@ -1,0 +1,15 @@
+{
+ "music": {"file": "assets/music/672785.mp3", "title": "cyberpunk_trailer", "author": "Bertsz (freesound.org/s/672785)", "license": "CC0",
+           "offset": 42.06, "note": "offset puts the track's drop (94.0s) exactly on the brand reveal at 51.94s; its 74-76s hit lands on 100% FREE"},
+ "sfx": [
+  ["whoosh", 0.30, -16], ["swish", 4.40, -14], ["ui_scifi", 4.55, -22], ["swish", 6.52, -14], ["ui_scifi", 6.65, -22],
+  ["swish", 8.70, -14], ["ui_scifi", 8.85, -22], ["swish", 11.66, -14], ["ui_scifi", 11.8, -22],
+  ["subdrop", 21.80, -10], ["sparkle", 21.95, -20], ["whoosh", 22.95, -18],
+  ["ui_click", 24.95, -12], ["ui_click", 26.0, -12], ["ui_click", 27.03, -12], ["whoosh", 27.9, -18],
+  ["hit_horns", 33.88, -13], ["sparkle", 34.0, -18],
+  ["ui_click", 36.65, -15], ["whoosh", 38.72, -18],
+  ["ui_click", 41.05, -15], ["ui_click", 41.79, -15], ["ui_click", 42.29, -15],
+  ["sparkle", 44.65, -18], ["ui_scifi", 50.3, -18],
+  ["riser", 48.86, -16], ["hit_horns", 51.94, -9], ["subdrop", 51.94, -8]
+ ]
+}
