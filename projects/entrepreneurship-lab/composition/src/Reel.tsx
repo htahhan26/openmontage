@@ -47,17 +47,18 @@ const ARoll: React.FC = () => {
 };
 
 // ── B-roll ─────────────────────────────────────────────────────────────────────
-type B = {name: string; a: number; b: number; mode: 'full' | 'band'};
+type B = {name: string; a: number; b: number; mode: 'full' | 'band' | 'panel'};
 const BROLL: B[] = [
   {name: 'city', a: 0.42, b: 1.22, mode: 'full'},
   {name: 'founders', a: 4.44, b: 6.56, mode: 'full'},
   {name: 'ecom', a: 6.56, b: 8.74, mode: 'full'},
-  {name: 'ai', a: 8.74, b: 11.7, mode: 'full'},
+  {name: 'ai_copilot', a: 8.74, b: 9.92, mode: 'panel'},
+  {name: 'ai_analyze', a: 9.92, b: 11.7, mode: 'panel'},
   {name: 'markets1', a: 11.7, b: 13.6, mode: 'band'},
-  {name: 'markets2', a: 13.6, b: 15.59, mode: 'band'},
+  {name: 'markets_orb', a: 13.6, b: 15.59, mode: 'panel'},
   {name: 'teach', a: 23.04, b: 24.68, mode: 'full'},
   {name: 'practice', a: 27.98, b: 29.42, mode: 'full'},
-  {name: 'world', a: 38.8, b: 40.19, mode: 'full'},
+  {name: 'anywhere', a: 38.8, b: 40.19, mode: 'panel'},
 ];
 const BRollClip: React.FC<{b: B}> = ({b}) => {
   const fr = useCurrentFrame(); const t = fr / FPS; const d = b.b - b.a;
@@ -69,6 +70,18 @@ const BRollClip: React.FC<{b: B}> = ({b}) => {
     <AbsoluteFill style={{transform: `scale(${settle * drift})`}}>
       {vid}
       <AbsoluteFill style={{background: `rgba(240,242,248,${0.35 * flash})`}} />
+    </AbsoluteFill>
+  );
+  if (b.mode === 'panel') return ( // 4:3 cinematic window, source shown at <=1:1 (no upscale)
+    <AbsoluteFill style={{background: C.navy}}>
+      <AbsoluteFill style={{filter: 'blur(42px) brightness(0.32) saturate(1.3)', transform: 'scale(1.6)'}}>
+        <OffthreadVideo src={staticFile(`broll/${b.name}.mp4`)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+      </AbsoluteFill>
+      <div style={{position: 'absolute', left: 40, top: 545, width: 1000, height: 750, overflow: 'hidden', borderRadius: 26,
+        transform: `scale(${settle})`, border: '1.5px solid rgba(101,72,255,.7)', boxShadow: '0 0 90px rgba(101,72,255,.4), 0 30px 80px rgba(0,0,0,.6)'}}>
+        <div style={{width: '100%', height: '100%', transform: `scale(${drift})`}}>{vid}</div>
+      </div>
+      <AbsoluteFill style={{background: `rgba(240,242,248,${0.28 * flash})`}} />
     </AbsoluteFill>
   );
   // widescreen band over a blurred, darkened echo of itself — no upscaling of 720p sources

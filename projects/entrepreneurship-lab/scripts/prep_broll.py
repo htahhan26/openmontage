@@ -17,6 +17,24 @@ CLIPS = [  # name, src, start, dur, mode, crop_x (4K only), extra grade
 ]
 import sys
 ONLY = sys.argv[1:]
+# Clips from the user's own videos (assets/user_broll): 1080p sources -> 1000x750 window, never upscaled
+LIGHT = "eq=contrast=1.04:saturation=1.02"
+PANELS = [  # name, file, start, out_dur, crop w:h:x:y, speed (<1 = slow-mo)
+    ("ai_copilot",  "goos.mp4",   11.45, 1.18, "1440:1080:240:0", 1.0),
+    ("ai_analyze",  "goos.mp4",   21.85, 1.78, "1440:1080:245:0", 1.0),
+    ("markets_orb", "video2.mp4", 107.95, 1.99, "1200:900:360:180", 1.0),
+    ("anywhere",    "goos.mp4",   10.38, 1.39, "1440:1080:200:0", 0.75),
+]
+import sys as _s
+_only = _s.argv[1:]
+for name, fn, ss, dur, crop, sp in PANELS:
+    if _only and name not in _only: continue
+    src_dur = dur * sp + 0.15
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(ss), "-t", f"{src_dur:.3f}", "-i", f"assets/user_broll/{fn}",
+                    "-vf", f"crop={crop},scale=1000:750:flags=lanczos,setpts=PTS/{sp},{LIGHT},fps=30,format=yuv420p",
+                    "-an", "-c:v", "libx264", "-crf", "15", "-preset", "medium", f"composition/public/broll/{name}.mp4"], check=True)
+    print("ok", name)
+
 for name, src, ss, dur, mode, cx, extra in CLIPS:
     if ONLY and name not in ONLY: continue
     g = extra or GRADE
