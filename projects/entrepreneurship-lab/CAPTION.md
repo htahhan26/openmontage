@@ -47,5 +47,4 @@
 ## Thumbnail / cover
 - `renders/EntrepreneurshipLab_Thumbnail_1080x1920.png` (and `.jpg`): Reel cover (upload it as the cover in Instagram).
 - `renders/EntrepreneurshipLab_Thumbnail_grid_4x5.png`: how it shows on the profile grid (all text sits inside the 4:5 crop).
-- Headline: **ابدأ من الصفر**. It's the strongest promise in the video and talks to beginners directly.
-- The frame is flipped horizontally so the certificate behind you reads correctly (the front camera mirrored it).
+- Face-free graphic cover (composition `ThumbGraphic`): LAB lockup, light-sweep arc, the 4 worlds, gold 100% FREE, dates.
