@@ -49,7 +49,7 @@ const ARoll: React.FC = () => {
 // ── B-roll ─────────────────────────────────────────────────────────────────────
 type B = {name: string; a: number; b: number; mode: 'full' | 'band' | 'panel'};
 const BROLL: B[] = [
-  {name: 'city', a: 0.42, b: 1.22, mode: 'full'},
+  {name: 'city', a: 0, b: 1.22, mode: 'full'},
   {name: 'founders', a: 4.44, b: 6.56, mode: 'full'},
   {name: 'ecom', a: 6.56, b: 8.74, mode: 'full'},
   {name: 'ai_copilot', a: 8.74, b: 9.92, mode: 'panel'},
@@ -64,7 +64,7 @@ const BRollClip: React.FC<{b: B}> = ({b}) => {
   const fr = useCurrentFrame(); const t = fr / FPS; const d = b.b - b.a;
   const settle = 1.08 - 0.08 * ramp(t, 0, 0.35);
   const drift = 1 + 0.04 * (t / d);
-  const flash = 1 - ramp(t, 0, 0.12);
+  const flash = b.a === 0 ? 0 : 1 - ramp(t, 0, 0.12);
   const vid = <OffthreadVideo src={staticFile(`broll/${b.name}.mp4`)} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />;
   if (b.mode === 'full') return (
     <AbsoluteFill style={{transform: `scale(${settle * drift})`}}>
@@ -422,6 +422,7 @@ export const Reel: React.FC = () => (
     <Sequence durationInFrames={f(SPEECH)}><Captions /></Sequence>
     <Finish />
     <Seq a={SPEECH} b={TOTAL}><EndCard /></Seq>
+    <AbsoluteFill style={{background: '#000', opacity: 1 - interpolate(useCurrentFrame(), [0, 8], [0, 1], clamp)}} />
   </AbsoluteFill>
 );
 
