@@ -3,7 +3,7 @@ import {AbsoluteFill, random} from 'remotion';
 import {C, EN, AR, Fonts, goldText} from './Reel';
 
 // Face-free cover. Key content inside the 4:5 grid crop (y 285-1635).
-const Arc: React.FC<{y: number; o?: number}> = ({y, o = 1}) => (
+export const Arc: React.FC<{y: number; o?: number}> = ({y, o = 1}) => (
   <svg width={1080} height={1920} style={{position: 'absolute', inset: 0, opacity: o}}>
     <defs>
       <linearGradient id="tg" x1="0" x2="1">
@@ -20,7 +20,7 @@ const Arc: React.FC<{y: number; o?: number}> = ({y, o = 1}) => (
 );
 
 // faint candlestick texture — a nod to the trading world, never loud
-const Candles: React.FC = () => (
+export const Candles: React.FC = () => (
   <svg width={1080} height={1920} style={{position: 'absolute', inset: 0, opacity: 0.13}}>
     {Array.from({length: 34}, (_, i) => {
       const x = 20 + i * 31, base = 1500 - i * 14 + (random(`c${i}`) - 0.5) * 120;
