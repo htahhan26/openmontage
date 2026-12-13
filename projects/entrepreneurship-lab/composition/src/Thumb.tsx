@@ -3,11 +3,11 @@ import {AbsoluteFill, Img, staticFile} from 'remotion';
 import {C, EN, AR, Fonts, goldText} from './Reel';
 
 // Reel cover 1080x1920. Everything that matters sits inside the 4:5 grid crop (y 285-1635).
-export const Thumb: React.FC = () => (
+export const Thumb: React.FC<{img?: string; dy?: number}> = ({img = 'thumb_15.6.png', dy = -60}) => (
   <AbsoluteFill style={{background: C.navy}}>
     <Fonts />
-    <AbsoluteFill style={{transform: 'translate(-90px, -150px) scale(1.12) scaleX(-1)', transformOrigin: '50% 30%'}}>
-      <Img src={staticFile('thumb_face.png')} style={{width: '100%', height: '100%'}} />
+    <AbsoluteFill style={{transform: `translateY(${dy}px)`}}>
+      <Img src={staticFile(img)} style={{width: '100%', height: '100%'}} />
     </AbsoluteFill>
     <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(8,8,20,.55) 0%, rgba(8,8,20,0) 20%, rgba(8,8,20,0) 50%, rgba(8,8,20,.9) 64%, #080814 80%)'}} />
     <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 38%, transparent 45%, rgba(8,8,20,.6) 100%)'}} />
