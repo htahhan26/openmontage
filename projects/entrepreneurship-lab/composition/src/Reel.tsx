@@ -3,11 +3,11 @@ import {AbsoluteFill, OffthreadVideo, Sequence, staticFile, useCurrentFrame, int
 import captions from './data/captions.json';
 
 // ── Brand system (from the Hussein Tahhan visual identity) ──────────────────────
-const C = {
+export const C = {
   navy: '#080814', deep: '#111A2E', violet: '#6548FF', blue: '#3138FF', red: '#F04452', ice: '#F0F2F8',
   gold: '#D9B86C', goldDeep: '#A8823A',
 };
-const EN = 'SpaceGrotesk', AR = 'PlexArabic';
+export const EN = 'SpaceGrotesk', AR = 'PlexArabic';
 const FPS = 30;
 export const SPEECH = 51.94;
 export const TOTAL = SPEECH + 4.5;
@@ -16,7 +16,7 @@ const ease = Easing.bezier(0.22, 1, 0.36, 1);
 const clamp = {extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const};
 const ramp = (t: number, a: number, b: number, from = 0, to = 1) => interpolate(t, [a, b], [from, to], {...clamp, easing: ease});
 
-const Fonts = () => (
+export const Fonts = () => (
   <style>{`
   @font-face{font-family:${EN};src:url(${staticFile('SpaceGrotesk-400.ttf')});font-weight:400}
   @font-face{font-family:${EN};src:url(${staticFile('SpaceGrotesk-500.ttf')});font-weight:500}
@@ -219,7 +219,7 @@ const Triad: React.FC = () => {
 };
 
 // ── 100% FREE ───────────────────────────────────────────────────────────────────
-const goldText = {backgroundImage: `linear-gradient(180deg, #F6E3B0 0%, ${C.gold} 45%, ${C.goldDeep} 100%)`, WebkitBackgroundClip: 'text', color: 'transparent'} as const;
+export const goldText = {backgroundImage: `linear-gradient(180deg, #F6E3B0 0%, ${C.gold} 45%, ${C.goldDeep} 100%)`, WebkitBackgroundClip: 'text', color: 'transparent'} as const;
 const Free: React.FC<{d: number}> = ({d}) => {
   const t = useCurrentFrame() / FPS;
   const o = ramp(t, 0, 0.1) * (1 - ramp(t, d - 0.12, d));
