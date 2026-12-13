@@ -69,21 +69,26 @@ def grade_png(img, path):
                         "-vf", GRADE, "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], input=img.tobytes(), capture_output=True, check=True)
     out = np.frombuffer(p.stdout, np.uint8).reshape(H, W, 3); cv2.imwrite(path, out); return out
 
-if "--still" in sys.argv:
-    for k, ss in enumerate(map(float, sys.argv[sys.argv.index("--still") + 1:])):
-        ema = None
-        for i, fr in enumerate(frames(ss)):          # a few frames so tracking settles
-            out, poly = whiten(fr, int((ss * 1000) + i * 34 + k * 100000))
-        g = grade_png(out, f"analysis/after_{ss}.png"); cv2.imwrite(f"analysis/before_{ss}.png", fr)
-        if poly is not None:
-            x, y, w, h = cv2.boundingRect(poly); c = (x + w // 2, y + h // 2)
-            crop = lambda im: cv2.resize(im[c[1] - 110:c[1] + 110, c[0] - 170:c[0] + 170], (680, 440), interpolation=cv2.INTER_CUBIC)
-            cv2.imwrite(f"analysis/mouth_{ss}.png", np.hstack([crop(fr), crop(out)]))
-    sys.exit()
+def main():
+    global ema
+    if "--still" in sys.argv:
+        for k, ss in enumerate(map(float, sys.argv[sys.argv.index("--still") + 1:])):
+            ema = None
+            for i, fr in enumerate(frames(ss)):          # a few frames so tracking settles
+                out, poly = whiten(fr, int((ss * 1000) + i * 34 + k * 100000))
+            g = grade_png(out, f"analysis/after_{ss}.png"); cv2.imwrite(f"analysis/before_{ss}.png", fr)
+            if poly is not None:
+                x, y, w, h = cv2.boundingRect(poly); c = (x + w // 2, y + h // 2)
+                crop = lambda im: cv2.resize(im[c[1] - 110:c[1] + 110, c[0] - 170:c[0] + 170], (680, 440), interpolation=cv2.INTER_CUBIC)
+                cv2.imwrite(f"analysis/mouth_{ss}.png", np.hstack([crop(fr), crop(out)]))
+        return
 
-enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "30", "-i", "-",
-                        "-vf", GRADE + ",format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "14", OUT], stdin=subprocess.PIPE)
-n = 0
-for i, fr in enumerate(frames()):
-    out, _ = whiten(fr, int(i * 1000 / 30)); enc.stdin.write(out.tobytes()); n += 1
-enc.stdin.close(); enc.wait(); print("frames", n)
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "30", "-i", "-",
+                            "-vf", GRADE + ",format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "14", OUT], stdin=subprocess.PIPE)
+    n = 0
+    for i, fr in enumerate(frames()):
+        out, _ = whiten(fr, int(i * 1000 / 30)); enc.stdin.write(out.tobytes()); n += 1
+    enc.stdin.close(); enc.wait(); print("frames", n)
+
+if __name__ == "__main__":
+    main()
