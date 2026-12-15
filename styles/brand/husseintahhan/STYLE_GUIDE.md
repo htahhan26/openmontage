@@ -83,7 +83,8 @@ ffmpeg -i input.mp4 -vf "scale=1080:1920:force_original_aspect_ratio=increase,cr
 - ولا صندوق خلفية، ولا ستروك. ظل ناعم بس: لون أسود، شفافية 55%، تمويه 18px، إزاحة 4px لتحت.
 - حركة دخول الكلمة: Scale من 92% لـ 100% مع فيد خلال 120ms، Ease-out.
 - ولا إيموجي بالكابشن أبداً.
-- إذا الشغل بـ ASS: `Fontname=IBM Plex Sans Arabic, Fontsize=64, Bold=1, PrimaryColour=&H00EAF1F4, OutlineColour=&H00000000, BackColour=&H8C000000, BorderStyle=1, Outline=0, Shadow=2, Alignment=2, MarginV=570` (والكلمة المهمة `{\c&HFF7B2F&}`).
+- إذا الشغل بـ ASS (`PlayResX=1080, PlayResY=1920`): `Fontname=IBM Plex Sans Arabic, Fontsize=64, Bold=1, PrimaryColour=&H00EAF1F4, OutlineColour=&H00000000, BackColour=&H8C000000, BorderStyle=1, Outline=0, Shadow=2, Alignment=2, MarginL=60, MarginR=140, MarginV=506` (والكلمة المهمة `{\c&HFF7B2F&}`).
+  - `MarginV` بالـ ASS بيحدد **الحافة التحتانية** للنص مش مركزه. القيم مقاسة برندر فعلي بخط Plex Arabic عشان مركز الكتلة يضل على y=1350: سطرين ← `MarginV=506`، سطر واحد ← `MarginV=542`. و`MarginL=60, MarginR=140` بيحطوا المركز الأفقي على x=500 بالزبط.
 
 ## 6. الهوك (أول 3 ثواني)
 - نص الهوك يظهر من **أول فريم** بدون فيد إن (ممكن Scale خفيف من 96% لـ 100% خلال 200ms).
