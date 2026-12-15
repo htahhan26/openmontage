@@ -647,6 +647,7 @@ Tool rules:
 | `premium-minimalist` | Investor updates, expert explainers, product narratives |
 | `flat-motion-graphics` | Social media, TikTok, startups |
 | `minimalist-diagram` | Technical deep-dives, architecture |
+| `husseintahhan` (brand) | **Owner default for ALL videos.** Not a YAML playbook — locked spec in `styles/brand/husseintahhan/STYLE_GUIDE.md` (see CLAUDE.md) |
 | `anime-ghibli` | Narrative animations, nature-themed stories, emotional storytelling, fantasy visuals |
 | `ink-sketch` (Ink Theater) | Hand-drawn ink-on-white doodle animation; a character that draws itself, walks, dances; contraption explainers. **Style id, not a YAML playbook** — there is no `styles/ink-sketch.yaml`; route through `skills/creative/ink-theater.md` |
 
